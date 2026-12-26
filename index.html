@@ -149,11 +149,11 @@ $('#order').hidden=!card;$('#order').textContent=random?'切换顺序':'切换�
 $('footer').hidden=!card||!n
 $('#count').innerHTML=!n?'没有匹配的知识点，请调整筛选条件。':card?'第 '+(pos+1)+' / '+n+' 张 · '+(random?'乱序':'顺序')+'<progress max="'+n+'" value="'+(pos+1)+'"></progress>':'全文阅读 · '+n+' 个知识点'
 list.innerHTML=!n?'':card?render(items[pos]):items.map((a,i)=>render(a,i>0&&a.p.join('')===items[i-1].p.join(''))).join('')
-$('#prev').disabled=!pos;$('#next').textContent=pos===n-1?'再来一轮':'下一张';$('#flip').textContent=open?'合上':'翻开';onscroll()}
+$('#prev').disabled=!pos;$('#next').textContent=pos===n-1?'再来一轮':'下一张';updateTopButton()}
 function move(d){if(pos+d>=items.length)return filter();pos=Math.max(0,pos+d);open=false;draw();persist(items[pos]);showResume();scrollTo(0,0)}
 function flip(){if(!card||!items.length||String(getSelection()))return;open=!open;draw();if(!open)scrollTo(0,0)}
 $('#filterToggle').onclick=()=>{let v=$('#filters').classList.toggle('expanded');$('#filterToggle').setAttribute('aria-expanded',v);$('#filterToggle').textContent=v?'收起':'筛选'}
-$('#mode').onclick=()=>{card=!card;filter()}
+$('#mode').onclick=()=>{card=!card;filter();if(items.length){persist(items[pos]);showResume()}}
 $('#order').onclick=()=>{random=!random;filter()}
 $('#reset').onclick=()=>{random=false;init(course)}
 chap.onchange=lev.onchange=q.oninput=filter
@@ -166,7 +166,13 @@ $('#wrongTag').onclick=()=>{wrongOnly=!wrongOnly;favoritesOnly=false;$('#favorit
 list.addEventListener('change',e=>{if(!e.target.matches('.quiz input[type=radio]'))return;let box=e.target.closest('.quiz'),num=Number(box.dataset.quizNumber),id=course+'-'+num,q=numberedQuiz[id];if(!q)return;let correct=Number(e.target.value)===q[2];if(!correct||wrongCards.has(id)){recordAttempt(id,correct);box.querySelector('.wrong-status').innerHTML=wrongSummary(id)}})
 list.addEventListener('click',e=>{let b=e.target.closest('.remove-wrong');if(!b)return;let box=b.closest('.quiz'),id=course+'-'+box.dataset.quizNumber;wrongCards.delete(id);saved.wrongCards=[...wrongCards];if(!storage.write(saved))$('#memorymsg').textContent='浏览器未允许保存错题';if(wrongOnly){let oldTop=scrollY;filter();scrollTo(0,oldTop)}else box.querySelector('.wrong-status').textContent='已移出错题'})
 
-let saveTimer;onscroll=()=>{$('#top').hidden=card||scrollY<500;clearTimeout(saveTimer);saveTimer=setTimeout(()=>{let a=card?items[pos]:items.find(x=>{let el=document.querySelector('[data-number="'+(x.scene[3]+1)+'"]');return el&&el.getBoundingClientRect().bottom>125});if(a){persist(a);showResume()}},350)};$('#top').onclick=()=>scrollTo(0,0)
+let saveTimer,readingScrollArmed=false;
+function updateTopButton(){$('#top').hidden=card||scrollY<500}
+function armReadingScroll(){readingScrollArmed=true}
+addEventListener('wheel',armReadingScroll,{passive:true});addEventListener('touchmove',armReadingScroll,{passive:true});
+addEventListener('keydown',e=>{if(['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(e.key)&&!e.target.matches('input,textarea,select'))armReadingScroll()});
+addEventListener('pointerdown',e=>{if(e.clientX>=document.documentElement.clientWidth-20)armReadingScroll()});
+onscroll=()=>{updateTopButton();if(!readingScrollArmed)return;clearTimeout(saveTimer);saveTimer=setTimeout(()=>{let a=card?items[pos]:items.find(x=>{let el=document.querySelector('[data-number="'+(x.scene[3]+1)+'"]');return el&&el.getBoundingClientRect().bottom>125});if(a){persist(a);showResume()}},350)};$('#top').onclick=()=>{armReadingScroll();scrollTo(0,0)}
 const quizStats=()=>saved.quizStats&&typeof saved.quizStats==='object'?saved.quizStats:{};
 function recordAttempt(id,correct){
  let stats=quizStats(),old=stats[id]||{wrong:0,streak:0,lastWrong:null};
