@@ -14,7 +14,7 @@ const data=[{"cards": [{"c": "第一章劳动法的基本原理", "s": "（一�
 let course=0,card=false,random=false,open=false,pos=0,items=[]
 function init(i){
 course=i;document.querySelectorAll('nav button').forEach((b,k)=>{b.classList.toggle('on',i===k);b.onclick=()=>init(k)})
-$('#about').textContent=data[i].about
+$('#about').innerHTML=esc(data[i].about).replace(/(本课程的(?:重点|难点)有：[^\n]*)/g,'<mark>$1</mark>')
 chap.innerHTML='<option value="">全部章节</option>'+[...new Set(data[i].cards.map(a=>a.c))].map(c=>'<option>'+esc(c)+'</option>').join('')
 lev.value=q.value='';filter()}
 function filter(){
