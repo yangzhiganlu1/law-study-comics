@@ -122,7 +122,7 @@ $('#comic').onclick=()=>{comic=!comic;$('#comic').textContent=comic?'漫画开':
 
 function render(a,same=false){
 let h='<article class="'+(card?'card':'')+'"><b class=l'+a.l+'>'+levels[a.l]+'</b><small>'+(a.l?a.r+' · ':'')+'第 '+a.n+' 页</small><br><small>'+esc(a.c+(a.s?' / '+a.s:''))+'</small><h2>'+esc(a.t)+'</h2>'
-h+=mini(a);if(same)h+='<small>与上一考点共用解析，见上文。</small>';else if(!card||open)h+='<hr>'+a.p.map(p=>'<p>'+esc(p).replace(/【【(.*?)】】/g,'<mark>$1</mark>')+'</p>').join('')
+h+=mini(a);if(same)h+='<small>与上一考点共用解析，见上文。</small>';else if(!card||open)h+='<hr>'+a.p.map(p=>'<p>'+esc(p).replace(/([^\n])([①-⑳])/g,'$1\n$2').replace(/【【(.*?)】】/g,'<mark>$1</mark>')+'</p>').join('')
 return h+(card?'<button>'+(open?'合上答案':'点击翻开答案')+'</button>':'')+'</article>'}
 function draw(){
 let n=items.length
