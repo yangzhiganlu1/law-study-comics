@@ -4,7 +4,7 @@
 .episode{border:1px solid #e1d9c8;border-radius:16px;overflow:hidden;margin:12px 0 20px;background:#fff7e7}.frames{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:3px;background:#fff}.shot{background:#fff4de;display:grid;place-items:center}.shot+.shot{background:#e5f5ef}.shot svg{width:100%;max-width:390px;display:block}.line,.answerline{font-size:17px;line-height:1.6;padding:12px 16px;background:#fff9ed;color:#70461d;font-weight:600}.answerline{background:#e5f5ef;color:#164f46;font-weight:500}header{letter-spacing:0}header button{padding:6px 10px}#comic{margin-left:auto}@media(max-width:380px){header{font-size:14px}header button{font-size:14px;padding:6px}.shot{padding:7px;gap:8px}.shot div{font-size:16px;padding:8px}.shot span{left:20%}}</style>
 <main><header>▤ 法学复习手册<button id="comic">漫画开</button><button id="mode">进入翻卡</button></header>
 <nav><button>劳动与社会保障法</button><button>物权法</button></nav>
-<details><summary>课程概览与标记说明</summary><p><b>识记</b><b class=l1>熟悉 · 领会</b><b class=l2>掌握 · 应用类</b></p>漫画为辅助理解的简化示例，答题请结合下方讲义。黄色标注精选复习词，未统计真题频次。文字来自扫描讲义，疑难处可按页码核对。原文合讲的考点共用解析。<p id=about></p></details>
+<details><summary>课程概览与标记说明</summary><p><b>识记</b><b class=l1>熟悉 · 领会</b><b class=l2>掌握 · 应用类</b></p>章节星级为依据讲义首页重点、难点整理的复习建议，★★★优先复习，★★较重要，★基础了解；并非老师标注或考试分值。漫画为辅助理解的简化示例，答题请结合下方讲义。黄色标注精选复习词，未统计真题频次。文字来自扫描讲义，疑难处可按页码核对。原文合讲的考点共用解析。<p id=about></p></details>
 <section><div class=row><select id=chapter aria-label=章节></select><select id=level aria-label=等级><option value="">全部等级</option><option>识记</option><option>熟悉</option><option>掌握</option></select></div>
 <div class=row><input id=q type=search placeholder="搜索标题或正文"><button id=order hidden>顺序 ⇄</button><button id=reset>重置</button></div></section>
 <div id=count></div><div id=list></div><button id=top hidden>↑ 顶部</button>
@@ -15,7 +15,8 @@ let course=0,card=false,random=false,open=false,pos=0,items=[]
 function init(i){
 course=i;document.querySelectorAll('nav button').forEach((b,k)=>{b.classList.toggle('on',i===k);b.onclick=()=>init(k)})
 $('#about').innerHTML=esc(data[i].about).replace(/(本课程的(?:重点|难点)有：[^\n]*)/g,'<mark>$1</mark>')
-chap.innerHTML='<option value="">全部章节</option>'+[...new Set(data[i].cards.map(a=>a.c))].map(c=>'<option>'+esc(c)+'</option>').join('')
+const ratings=[{'第一章':2,'第三章':3,'第五章':3,'第六章':3,'第七章':3,'第八章':2,'第十章':2,'第十一章':3},{'第一章':1,'第二章':3,'第三章':3,'第四章':3,'第五章':3,'第六章':3,'第七章':3,'第八章':3}]
+chap.innerHTML='<option value="">全部章节</option>'+[...new Set(data[i].cards.map(a=>a.c))].map(c=>'<option value="'+esc(c)+'">'+esc(c)+' '+('★'.repeat(ratings[i][c.slice(0,c.indexOf('章')+1)]||1))+'</option>').join('')
 lev.value=q.value='';filter()}
 function filter(){
 items=data[course].cards.filter(a=>(!chap.value||a.c===chap.value)&&(!lev.value||levels[a.l]===lev.value)&&[a.t,a.s,...a.scene,...a.p].join('').replace(/【【|】】/g,'').includes(q.value.trim()))
