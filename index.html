@@ -22,6 +22,9 @@ function formatNotes(value){
 }
 let course=0,card=false,random=false,open=false,pos=0,items=[],favoritesOnly=false,wrongOnly=false
 const key='law-study-v1',storage={read(){try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}},write(v){try{localStorage.setItem(key,JSON.stringify(v));return true}catch{return false}}}
+const preferencesKey='law-study-preferences-v1';
+function readPreferences(){try{let v=JSON.parse(localStorage.getItem(preferencesKey));return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch{return {}}}
+function savePreference(name,value){let v=readPreferences();v[name]=value;try{localStorage.setItem(preferencesKey,JSON.stringify(v))}catch{$('#memorymsg').textContent='浏览器未允许保存显示偏好'}}
 let saved=storage.read(),favorites=new Set(saved.favorites||[]),wrongCards=new Set(saved.wrongCards||[])
 function syncStored(){try{let raw=localStorage.getItem(key);if(raw===null)return false;let latest=JSON.parse(raw);if(!latest||typeof latest!=='object'||Array.isArray(latest)||latest.favorites&&!Array.isArray(latest.favorites)||latest.wrongCards&&!Array.isArray(latest.wrongCards))return false;saved=latest;favorites=new Set(latest.favorites||[]);wrongCards=new Set(latest.wrongCards||[]);return true}catch{return false}}
 const idOf=a=>course+'-'+(a.scene[3]+1)
@@ -43,7 +46,7 @@ clearTimeout(searchTimer);
 items=data[course].cards.filter(a=>(!favoritesOnly||favorites.has(idOf(a)))&&(!wrongOnly||wrongCards.has(idOf(a)))&&(!chap.value||a.c===chap.value)&&(!lev.value||levels[a.l]===lev.value)&&[a.t,a.s,...a.scene,...a.p].join('').replace(/【【|】】/g,'').includes(q.value.trim()))
 if(card&&random)for(let i=items.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[items[i],items[j]]=[items[j],items[i]]}
 pos=0;open=false;draw();scrollTo(0,0)}
-let comic=true
+let comic=readPreferences().comic!==false
 function stage(code,n){
 const w='#fffefa',g='#8dd6b1',y='#ffcb69',r='#ff8272',b='#94ceee',ink='#373439'
 const P=(d,f='none')=>'<path d="'+d+'" fill="'+f+'"/>',C=(x,z,a,f=w)=>'<circle cx="'+x+'" cy="'+z+'" r="'+a+'" fill="'+f+'"/>',R=(x,z,l,h,f=w)=>'<rect x="'+x+'" y="'+z+'" width="'+l+'" height="'+h+'" rx="4" fill="'+f+'"/>',T=(x,z,s,size=15,f=ink)=>'<text x="'+x+'" y="'+z+'" text-anchor="middle" stroke="none" font-size="'+size+'" font-weight="700" fill="'+f+'">'+s+'</text>',G=(x,z,s,k=1,a=0)=>'<g transform="translate('+x+' '+z+') rotate('+a+') scale('+k+')">'+s+'</g>'
@@ -156,7 +159,7 @@ let second=code=='摘苹果'?'租金':({0:'排班',1:'烤面包',10:'打卡',18:
 if(code=='摘苹果'){ask='树上摘下的苹果，和房东收到的租金，有什么共同点？';reply='苹果树自然结出苹果，摘下的苹果属于天然孳息。房东依据租赁合同收取租金，租金属于法定孳息。'}
 return '<div class="episode"><div class="line">'+ask+'</div><div class="frames"><div class="shot">'+stage(code,n)+'</div>'+(show&&second?'<div class="shot">'+stage(second,n)+'</div>':'')+'</div>'+(show?'<div class="answerline">'+reply+'</div>':'')+'</div>'
 }
-$('#comic').onclick=()=>{comic=!comic;$('#comic').textContent=comic?'漫画开':'漫画关';draw()}
+$('#comic').onclick=()=>{comic=!comic;savePreference('comic',comic);showDisplayPreferences();draw()}
 
 
 const quizData={"劳动者单方解除劳动合同的条件、类型与程序": ["普通情况下，劳动者希望单方解除劳动合同，以下做法哪项符合劳动合同法？", ["提前三十日以书面形式通知用人单位", "必须取得用人单位书面同意", "提前三日通知即可，任何情形均适用", "只能等劳动合同期满"], 0, "劳动合同法第三十七条规定通常提前三十日书面通知，试用期内提前三日通知。"], "占有改定的含义": ["甲将相机卖给乙，双方约定甲继续借用相机两日。关于动产交付，下列哪项正确？", ["必须等乙亲手拿到相机才可能交付", "双方可约定由甲继续占有，以该约定生效代替现实交付", "相机不能通过占有改定交付", "买卖合同签订后相机自动变为不动产"], 1, "让与动产物权时，双方约定由让与人继续占有的，物权自该约定生效时发生效力。"], "孳息的概念": ["甲将房屋出租取得租金，果园收获苹果。以下分类正确的是？", ["租金是天然孳息，苹果是法定孳息", "租金和苹果都是法定孳息", "租金是法定孳息，苹果是天然孳息", "租金和苹果均不是孳息"], 2, "天然孳息依物的自然属性取得，租金依租赁法律关系取得，属于法定孳息。"], "预告登记的概念": ["甲买期房，为保障将来取得物权，依法办理预告登记。未经甲同意，处分该不动产的物权效力如何？", ["一定有效", "不发生物权效力", "合同当然一并无效", "自动转为居住权"], 1, "民法典第二百二十一条规定预告登记后未经预告登记权利人同意处分不动产的，不发生物权效力，合同效力需另行判断。"], "留置权的构成要件": ["修车店合法占有送修的汽车，修理费到期车主未付。满足其他法定条件时，修车店可以如何处理？", ["直接将车据为己有", "依法留置汽车，并在法定条件下优先受偿", "随意扣押车主停在别处的另一辆车", "立即出售汽车且不通知车主"], 1, "留置通常要求合法占有的动产与债权属于同一法律关系，并应依法确定履行期限及实现方式。"], "宅基地使用权的概念": ["村集体成员依法取得宅基地使用权，其内容主要是？", ["取得集体土地的所有权", "依法利用集体所有土地建造住宅及附属设施", "无条件将土地变为商业用地", "取得周围所有邻地的所有权"], 1, "宅基地使用权是在集体所有土地上依法建造住宅及其附属设施的权利。"], "建设用地使用权的设立": ["甲依法签订建设用地使用权出让合同，该权利何时设立？", ["双方开始谈判时", "交付首付款时", "办理登记时", "建筑施工完成时"], 2, "民法典规定设立建设用地使用权应当向登记机构申请登记，权利自登记时设立。"], "居住权的设立": ["甲乙签订居住权合同，约定甲在乙的房屋居住十年。居住权何时设立？", ["合同谈判时", "约定入住时", "登记时", "合同签字必然自动设立"], 2, "居住权自登记时设立，合同生效与物权设立应分别判断。"], "交付的概念": ["甲将自己的相机卖给乙，双方约定适用普通动产物权变动规则。何时发生物权效力？", ["双方询价时", "合同谈判时", "交付时，但法律另有规定的除外", "支付定金时必然发生"], 2, "民法典第二百二十四条规定动产物权的设立和转让自交付时发生效力，法律另有规定的除外。"], "工作时间与休息时间的概念": ["公司要求员工午休期间必须留在岗位，随时处理业务。判断该时间性质时，下列哪项最值得关注？", ["时间名称是否叫午休", "员工能否自由支配时间以及是否仍须履行工作职责", "公司是否提供午餐", "员工是否穿制服"], 1, "是否处于用人单位安排和支配之下、是否需要履行劳动义务，是分析时间性质的重要因素。"], "工资支付保障制度": ["公司经营困难，决定以自产面包代替工资发给员工。以下哪项正确？", ["只要面包等值即可", "工资应以货币形式按月支付给劳动者本人", "员工没提出异议就一定合法", "企业可以永久不支付工资"], 1, "劳动法第五十条规定工资应当以货币形式按月支付给劳动者本人。"], "物权法定主义": ["甲乙约定创设一种法律未规定的新物权类型。下列哪项正确？", ["双方同意即可创设新物权种类", "物权种类和内容由法律规定", "经邻居同意即可创设", "支付公证费即可创设"], 1, "民法典第一百一十六条规定物权的种类和内容由法律规定。"]};
@@ -183,13 +186,15 @@ function questionReferences(id){let [c,num]=id.split('-').map(Number),keys=[];
  if(c===1)keys=['civil'];else if(num===2||num===3)keys=['civil','contract'];else if(num===14||num===15)keys=['platform','contract'];else if(num===20)keys=['contract','injury'];else if(num===29)keys=['contract','interpretation'];else if(num===38)keys=['wages'];else if(num===46)keys=['labor','contract'];else if(num===50||num===55)keys=['minimum'];else if(num===56)keys=['bankruptcy'];else if(num===58)keys=['ilo'];else if(num===60)keys=['safety'];else if(num===62||num===63)keys=['women'];else if(num===64||num===65)keys=['civil','women'];else if(num===94)keys=['retirement'];else if(num===61||num===107||num===112)keys=['injury','insurance'];else if(num>=100&&num<=106)keys=['injury'];else if(num>=69&&num<=81)keys=['dispute'];else if(num>=82&&num<=99)keys=num===98||num===99?['contract','insurance']:['insurance'];else if(num>=108)keys=['insurance'];else if(num>=16&&num<=37)keys=['contract'];else keys=['labor'];
  return '<small class="sources">相关资料：'+keys.map(k=>{let [name,url]=sourceCatalog[k];return '<a href="'+url+'" target="_blank" rel="noopener">'+name+'</a>'}).join(' · ')+' · 课程讲义</small>'
 }
-let quizOn=true;
+let quizOn=readPreferences().quiz!==false;
 function quizView(a){
  let q=numberedQuiz[course+"-"+(a.scene[3]+1)];
  if(!quizOn||!q)return '';
  return '<div class="quiz" data-quiz-number="'+(a.scene[3]+1)+'"><strong>✎ 自测单选题</strong><div class="wrong-status" aria-live="polite">'+wrongSummary(idOf(a))+'</div><div class="inline-attempt" aria-live="polite"></div><p>'+esc(q[0])+'</p>'+q[1].map((v,i)=>'<label><input type="radio" name="quiz-'+a.scene[3]+'" value="'+i+'"> '+String.fromCharCode(65+i)+'．'+esc(v)+'</label>').join('')+'<details><summary>查看答案与解析</summary><p>答案：'+String.fromCharCode(65+q[2])+'。'+esc(q[3])+'</p>'+questionReferences(course+'-'+(a.scene[3]+1))+'</details></div>';
 }
-document.querySelector('#quizToggle').onclick=()=>{quizOn=!quizOn;document.querySelector('#quizToggle').textContent=quizOn?'题开':'题关';draw()};
+function showDisplayPreferences(){for(let [selector,on,onText,offText] of [['#comic',comic,'漫画开','漫画关'],['#quizToggle',quizOn,'题开','题关']]){let button=$(selector);button.textContent=on?onText:offText;button.setAttribute('aria-pressed',String(on))}}
+document.querySelector('#quizToggle').onclick=()=>{quizOn=!quizOn;savePreference('quiz',quizOn);showDisplayPreferences();draw()};
+showDisplayPreferences();
 
 function render(a){
 let number=a.scene[3]+1;let h='<article data-number="'+number+'" class="'+(card?'card':'')+'"><b class=l'+a.l+'>'+levels[a.l]+'</b><small>卡片 '+number+' 号 · </small><button class="favorite" data-favorite="'+number+'" aria-pressed="'+favorites.has(idOf(a))+'">'+(favorites.has(idOf(a))?'★ 已收藏':'☆ 收藏')+'</button><small>' +(a.l?a.r+' · ':'')+'第 '+a.n+' 页</small><br><small>'+esc(a.c+(a.s?' / '+a.s:''))+'</small><h2>'+esc(a.t)+'</h2>'
