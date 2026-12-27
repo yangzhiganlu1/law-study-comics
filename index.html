@@ -324,6 +324,10 @@ list.addEventListener('keydown',e=>{
  if(e.key===' '||e.key==='Enter'){e.preventDefault();input.checked=true;gradeInlineAnswer(input,true)}
 });
 list.addEventListener('change',e=>{if(e.target.matches('.quiz input[type=radio]')&&!quizArrowNavigation)gradeInlineAnswer(e.target)});
+let selectedQuizPointer=null;
+list.addEventListener('pointerdown',e=>{let input=e.target.closest('.quiz label')?.querySelector('input[type=radio]');selectedQuizPointer=input&&input.checked&&!input.disabled?input:null});
+list.addEventListener('pointercancel',()=>{selectedQuizPointer=null});
+list.addEventListener('click',e=>{let input=e.target.closest('.quiz label')?.querySelector('input[type=radio]');if(input&&input===selectedQuizPointer&&input.checked&&!input.disabled)gradeInlineAnswer(input);selectedQuizPointer=null});
 list.addEventListener('click',e=>{let retry=e.target.closest('.retry-inline');if(retry){let box=retry.closest('.quiz');delete box.dataset.answered;box.querySelectorAll('input[type=radio]').forEach(x=>{x.disabled=false;x.checked=false});box.querySelector('.inline-attempt').textContent='';if(e.detail===0)box.querySelector('input[type=radio]').focus({preventScroll:true});return}let b=e.target.closest('.remove-wrong');if(!b)return;syncStored();let box=b.closest('.quiz'),id=course+'-'+box.dataset.quizNumber;wrongCards.delete(id);saved.wrongCards=[...wrongCards];if(!storage.write(saved))$('#memorymsg').textContent='浏览器未允许保存错题';updateStudyCounts();if(wrongOnly){let oldTop=scrollY;filter();scrollTo(0,oldTop)}else box.querySelector('.wrong-status').textContent='已移出错题'})
 
 let saveTimer,readingScrollArmed=false;
