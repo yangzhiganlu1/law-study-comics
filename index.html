@@ -247,7 +247,7 @@ showDisplayPreferences();
 function render(a){
 let number=a.scene[3]+1;let h='<article data-number="'+number+'" class="'+(card?'card':'')+'"><b class=l'+a.l+'>'+levels[a.l]+'</b><small>卡片 '+number+' 号 · </small><button class="favorite" data-favorite="'+number+'" aria-pressed="'+favorites.has(idOf(a))+'">'+(favorites.has(idOf(a))?'★ 已收藏':'☆ 收藏')+'</button><small>' +(a.l?a.r+' · ':'')+'第 '+a.n+' 页</small><br><small>'+esc(a.c+(a.s?' / '+a.s:''))+'</small><h2>'+esc(a.t)+'</h2>'
 if(!card||open)h+='<hr>'+a.p.map(p=>'<p>'+formatNotes(p)+'</p>').join('')
-h+=mini(a);if(!card||open)h+=quizView(a);return h+(card?'<button>'+(open?'合上答案':'点击翻开答案')+'</button>':'')+'</article>'}
+h+=mini(a);if(!card||open)h+=quizView(a);return h+(card?'<button type="button" data-card-flip aria-expanded="'+String(open)+'">'+(open?'合上答案':'点击翻开答案')+'</button>':'')+'</article>'}
 function updateStudyCounts(){
  let prefix=course+'-',count=set=>[...set].filter(id=>typeof id==='string'&&id.startsWith(prefix)).length,f=count(favorites),w=count(wrongCards);
  $('#favorites').textContent=(favoritesOnly?'★ 我的收藏':'☆ 收藏')+' '+f;$('#favorites').setAttribute('aria-label','当前课程收藏 '+f+' 个知识点');
@@ -256,13 +256,14 @@ function updateStudyCounts(){
 function draw(){
 updateStudyCounts();let n=items.length
 $('#mode').textContent=card?'返回全文':'进入翻卡'
+$('#flip').textContent=open?'合上':'翻开';$('#flip').setAttribute('aria-expanded',String(open))
 $('#order').hidden=!card;$('#order').textContent=random?'乱序':'顺序';$('#order').setAttribute('aria-label',random?'当前乱序，点击切换到顺序':'当前顺序，点击切换到乱序');$('#order').setAttribute('aria-pressed',String(random))
 $('footer').hidden=!card||!n
 $('#count').innerHTML=!n?'没有匹配的知识点，请调整筛选条件。':card?'第 '+(pos+1)+' / '+n+' 张 · '+(random?'乱序':'顺序')+'<progress max="'+n+'" value="'+(pos+1)+'"></progress>':'全文阅读 · '+n+' 个知识点'
 list.innerHTML=!n?'':card?render(items[pos]):items.map(a=>render(a)).join('')
 $('#prev').disabled=!pos;$('#next').textContent=pos===n-1?'再来一轮':'下一张';updateTopButton()}
 function move(d){if(pos+d>=items.length){filter();if(items.length){persist(items[pos]);showResume()}return}pos=Math.max(0,pos+d);open=false;draw();persist(items[pos]);showResume();scrollTo(0,0)}
-function flip(){if(!card||!items.length||String(getSelection()))return;open=!open;draw();if(!open)scrollTo(0,0)}
+function flip(force=false,restoreFocus=false){if(!card||!items.length||(!force&&String(getSelection())))return;open=!open;draw();if(!open)scrollTo(0,0);if(restoreFocus)$('#flip').focus({preventScroll:true})}
 $('#filterToggle').onclick=()=>{let v=$('#filters').classList.toggle('expanded');$('#filterToggle').setAttribute('aria-expanded',v);$('#filterToggle').textContent=v?'收起':'筛选'}
 $('#mode').onclick=()=>{
  let active=card?items[pos]:items.find(x=>{let el=list.querySelector('[data-number="'+(x.scene[3]+1)+'"]');return el&&el.getBoundingClientRect().bottom>Math.max(0,document.querySelector('header').getBoundingClientRect().bottom)+1})||items[pos];
@@ -283,7 +284,7 @@ q.addEventListener('compositionstart',()=>{searchComposing=true;clearTimeout(sea
 q.addEventListener('compositionend',()=>{searchComposing=false;scheduleSearch()});
 q.addEventListener('input',e=>{if(!searchComposing&&!e.isComposing)scheduleSearch()});
 q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!searchComposing&&!e.isComposing){e.preventDefault();filter()}});
-$('#prev').onclick=()=>move(-1);$('#next').onclick=()=>move(1);list.onclick=(e)=>{let b=e.target.closest('[data-favorite]');if(b){syncStored();let id=course+'-'+b.dataset.favorite;favorites.has(id)?favorites.delete(id):favorites.add(id);saved.favorites=[...favorites];if(!storage.write(saved))$('#memorymsg').textContent='浏览器未允许保存收藏';updateStudyCounts();if(favoritesOnly)filter();else {b.textContent=favorites.has(id)?'★ 已收藏':'☆ 收藏';b.setAttribute('aria-pressed',favorites.has(id))}return}if(e.target.closest('.quiz'))return;flip()};$('#flip').onclick=$('#flip').onclick=flip
+$('#prev').onclick=()=>move(-1);$('#next').onclick=()=>move(1);list.onclick=(e)=>{let b=e.target.closest('[data-favorite]');if(b){syncStored();let id=course+'-'+b.dataset.favorite;favorites.has(id)?favorites.delete(id):favorites.add(id);saved.favorites=[...favorites];if(!storage.write(saved))$('#memorymsg').textContent='浏览器未允许保存收藏';updateStudyCounts();if(favoritesOnly)filter();else {b.textContent=favorites.has(id)?'★ 已收藏':'☆ 收藏';b.setAttribute('aria-pressed',favorites.has(id))}return}if(e.target.closest('.quiz'))return;let explicit=!!e.target.closest('[data-card-flip]');flip(explicit,explicit&&e.detail===0)};$('#flip').onclick=()=>flip(true)
 $('#jump').onclick=()=>jumpTo(Number($('#jumpnum').value))
 $('#jumpnum').onkeydown=e=>{if(e.key==='Enter')jumpTo(Number(e.target.value))}
 function resumePosition(v){if(!v)return;card=!!v.card;init(v.course);jumpTo(v.number)}
