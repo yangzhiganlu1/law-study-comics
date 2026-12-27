@@ -410,7 +410,8 @@ addEventListener('storage',e=>{
  document.querySelectorAll('.quiz[data-quiz-number]').forEach(box=>{let status=box.querySelector('.wrong-status');if(status)status.innerHTML=wrongSummary(course+'-'+box.dataset.quizNumber)});
  if(favoritesOnly||wrongOnly)$('#memorymsg').textContent='另一标签页已更新记录，重新打开当前列表可查看最新内容';
 });
-{const navigation=performance.getEntriesByType?.('navigation')?.[0];const cached=navigation?.serverTiming?.some(x=>x.name==='law-cached');if(cached||!navigator.onLine)document.querySelector('#cacheNotice').hidden=false;document.querySelector('#cacheReload').onclick=()=>location.reload();document.querySelector('#cacheClose').onclick=()=>document.querySelector('#cacheNotice').hidden=true;}
+{const notice=document.querySelector('#cacheNotice'),navigation=performance.getEntriesByType?.('navigation')?.[0];const cached=navigation?.serverTiming?.some(x=>x.name==='law-cached');let dismissed=false;const show=()=>{if(!dismissed)notice.hidden=false};if(cached||!navigator.onLine)show();document.querySelector('#cacheReload').onclick=()=>location.reload();document.querySelector('#cacheClose').onclick=()=>{dismissed=true;notice.hidden=true};try{if(navigator.serviceWorker?.controller&&typeof MessageChannel==='function'){const channel=new MessageChannel();channel.port1.onmessage=e=>{if(e.data?.cached)show();channel.port1.close()};navigator.serviceWorker.controller.postMessage('law-cache-status-v1',[channel.port2])}}catch{}}
+
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 
 const toolbar=document.querySelector('header .bar'),filterPanel=document.querySelector('#filters');
