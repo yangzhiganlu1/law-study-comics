@@ -28,7 +28,7 @@ const idOf=a=>course+'-'+(a.scene[3]+1)
 function persist(a){if(!a)return;syncStored();let previous=saved.last,v={course,number:a.scene[3]+1,card};if(!saved.lastByCourse||typeof saved.lastByCourse!=='object'||Array.isArray(saved.lastByCourse))saved.lastByCourse={};if(previous&&[0,1].includes(previous.course)&&!saved.lastByCourse[previous.course])saved.lastByCourse[previous.course]=previous;saved.last=v;saved.lastByCourse[course]=v;saved.favorites=[...favorites];if(!storage.write(saved))$('#memorymsg').textContent='浏览器未允许保存记录'}
 function courseProgress(i){let v=saved.lastByCourse?.[i]||(saved.last?.course===i?saved.last:null);return v&&v.course===i&&Number.isInteger(v.number)&&data[i].cards[v.number-1]&&typeof v.card==='boolean'?v:null}
 function showResume(){let v=saved.last,own=courseProgress(course);$('#resume').hidden=!v;$('#resume').textContent=v?'继续上次 · '+(v.course?'物权':'劳动')+' '+v.number+'号':'';$('#resumeCourse').hidden=!own;$('#resumeCourse').textContent=own?'继续本课 · '+own.number+'号':'继续本课'}
-function jumpTo(number){let a=data[course].cards[number-1];if(!Number.isInteger(number)||!a){$('#memorymsg').textContent='请输入本课程有效卡片号（1–'+data[course].cards.length+'）';return}
+function jumpTo(number){clearTimeout(searchTimer);let a=data[course].cards[number-1];if(!Number.isInteger(number)||!a){$('#memorymsg').textContent='请输入本课程有效卡片号（1–'+data[course].cards.length+'）';return}
 chap.value=lev.value=q.value='';favoritesOnly=false;wrongOnly=false;$('#wrongTag').setAttribute('aria-pressed','false');$('#favorites').setAttribute('aria-pressed','false');$('#favorites').textContent='☆ 收藏';random=false;items=[...data[course].cards];pos=number-1;open=false;draw();persist(a);showResume();requestAnimationFrame(()=>{let el=document.querySelector('[data-number="'+number+'"]');if(!el)return;let lastY;const align=()=>{if(!el.isConnected)return;let bottom=Math.max(0,document.querySelector('header').getBoundingClientRect().bottom);scrollTo(0,scrollY+el.getBoundingClientRect().top-bottom-12);lastY=scrollY};align();setTimeout(()=>{if(lastY!==undefined&&Math.abs(scrollY-lastY)<3)align()},200)});$('#memorymsg').textContent='已跳转至 '+number+' 号'}
 
 function init(i){
@@ -37,7 +37,9 @@ $('#about').innerHTML=esc(data[i].about).replace(/(本课程的(?:重点|难点)
 const ratings=[{'第一章':2,'第三章':3,'第五章':3,'第六章':3,'第七章':3,'第八章':2,'第十章':2,'第十一章':3},{'第一章':1,'第二章':3,'第三章':3,'第四章':3,'第五章':3,'第六章':3,'第七章':3,'第八章':3}]
 chap.innerHTML='<option value="">全部章节</option>'+[...new Set(data[i].cards.map(a=>a.c))].map(c=>'<option value="'+esc(c)+'">'+esc(c)+' '+('★'.repeat(ratings[i][c.slice(0,c.indexOf('章')+1)]||1))+'</option>').join('')
 lev.value=q.value='';filter();showResume()}
+let searchTimer,searchComposing=false;
 function filter(){
+clearTimeout(searchTimer);
 items=data[course].cards.filter(a=>(!favoritesOnly||favorites.has(idOf(a)))&&(!wrongOnly||wrongCards.has(idOf(a)))&&(!chap.value||a.c===chap.value)&&(!lev.value||levels[a.l]===lev.value)&&[a.t,a.s,...a.scene,...a.p].join('').replace(/【【|】】/g,'').includes(q.value.trim()))
 if(card&&random)for(let i=items.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[items[i],items[j]]=[items[j],items[i]]}
 pos=0;open=false;draw();scrollTo(0,0)}
@@ -182,7 +184,12 @@ $('#filterToggle').onclick=()=>{let v=$('#filters').classList.toggle('expanded')
 $('#mode').onclick=()=>{card=!card;filter();if(items.length){persist(items[pos]);showResume()}}
 $('#order').onclick=()=>{random=!random;filter()}
 $('#reset').onclick=()=>{random=false;init(course)}
-chap.onchange=lev.onchange=q.oninput=filter
+chap.onchange=lev.onchange=filter;
+function scheduleSearch(){clearTimeout(searchTimer);searchTimer=setTimeout(filter,180)}
+q.addEventListener('compositionstart',()=>{searchComposing=true;clearTimeout(searchTimer)});
+q.addEventListener('compositionend',()=>{searchComposing=false;scheduleSearch()});
+q.addEventListener('input',e=>{if(!searchComposing&&!e.isComposing)scheduleSearch()});
+q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!searchComposing&&!e.isComposing){e.preventDefault();filter()}});
 $('#prev').onclick=()=>move(-1);$('#next').onclick=()=>move(1);list.onclick=(e)=>{let b=e.target.closest('[data-favorite]');if(b){syncStored();let id=course+'-'+b.dataset.favorite;favorites.has(id)?favorites.delete(id):favorites.add(id);saved.favorites=[...favorites];if(!storage.write(saved))$('#memorymsg').textContent='浏览器未允许保存收藏';if(favoritesOnly)filter();else {b.textContent=favorites.has(id)?'★ 已收藏':'☆ 收藏';b.setAttribute('aria-pressed',favorites.has(id))}return}if(e.target.closest('.quiz'))return;flip()};$('#flip').onclick=$('#flip').onclick=flip
 $('#jump').onclick=()=>jumpTo(Number($('#jumpnum').value))
 $('#jumpnum').onkeydown=e=>{if(e.key==='Enter')jumpTo(Number(e.target.value))}
