@@ -8,7 +8,7 @@
 @media(max-width:500px){footer{gap:4px;padding-left:6px;padding-right:6px}footer button{padding:7px 3px;font-size:14px;white-space:nowrap}}
 @media(max-width:1099px){header{display:block}header .bar{display:flex}header #filters{width:100%}}
 #storageWarning{position:fixed;z-index:20;top:64px;left:50%;transform:translateX(-50%);width:min(620px,calc(100% - 20px));box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;background:#fff6dc;border:1px solid #a86710;border-radius:12px;box-shadow:0 4px 18px #0003;color:#603d0a;font-size:14px}#storageWarning[hidden]{display:none}#storageWarning span{flex:1 1 220px}#storageWarning button{min-height:38px;padding:6px 10px}
-#cacheNotice{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 12px;margin:10px 0;background:#fff6dc;border:1px solid #d6a54b;border-radius:10px;color:#694610;font-size:14px}#cacheNotice[hidden]{display:none}#cacheNotice span{flex:1 1 220px}#cacheNotice button{padding:5px 9px;min-height:36px}#recoveryNotice{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 12px;margin:10px 0;background:#fff1e8;border:1px solid #d98b64;border-radius:10px;color:#68351e;font-size:14px}#recoveryNotice[hidden]{display:none}#recoveryNotice span{flex:1 1 220px}#recoveryNotice button{padding:5px 9px;min-height:36px}#studyBody h2:focus-visible,#practiceFeedback:focus-visible{outline:2px solid #176a60;outline-offset:4px;border-radius:4px}.question-options{border:0;margin:10px 0 0;padding:0;min-width:0}.question-options legend{padding:0;margin:0 0 4px;max-width:100%;overflow-wrap:anywhere}.quiz .key-hint{display:block;font-size:13px;color:#536960}</style>
+#cacheNotice{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 12px;margin:10px 0;background:#fff6dc;border:1px solid #d6a54b;border-radius:10px;color:#694610;font-size:14px}#cacheNotice[hidden]{display:none}#cacheNotice span{flex:1 1 220px}#cacheNotice button{padding:5px 9px;min-height:36px}#recoveryNotice{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 12px;margin:10px 0;background:#fff1e8;border:1px solid #d98b64;border-radius:10px;color:#68351e;font-size:14px}#recoveryNotice[hidden]{display:none}#recoveryNotice span{flex:1 1 220px}#recoveryNotice button{padding:5px 9px;min-height:36px}#studyBody h2:focus-visible,#practiceFeedback:focus-visible{outline:2px solid #176a60;outline-offset:4px;border-radius:4px}.question-options{border:0;margin:10px 0 0;padding:0;min-width:0}.question-options legend{padding:0;margin:0 0 4px;max-width:100%;overflow-wrap:anywhere}.quiz .key-hint{display:block;font-size:13px;color:#536960}.share-card{float:right;min-height:36px;font-size:14px;padding:6px 9px;margin-right:5px;color:#185e52}.card .share-card{width:auto}</style>
 <main><header><div class="bar"><nav><button>劳动与社会保障法</button><button>物权法</button></nav><button id="quizToggle">题开</button><button id="comic">漫画开</button><button id="mode">进入翻卡</button><button id="filterToggle" aria-expanded="false">筛选</button></div></header>
 <div id="recoveryNotice" role="alert" hidden><span>检测到学习记录部分损坏，已尽量读取可用内容。保存前会保留原始数据；也可导出原始记录或导入之前的备份。</span><button id="exportRecovery" type="button">导出原始记录</button></div>
 <div id="cacheNotice" role="status" hidden><span>当前显示缓存版本，内容可能不是最新。网络恢复后可刷新。</span><button id="cacheReload" type="button">刷新页面</button><button id="cacheClose" type="button" aria-label="关闭缓存提示">关闭</button></div>
@@ -261,7 +261,7 @@ document.querySelector('#quizToggle').onclick=()=>{quizOn=!quizOn;savePreference
 showDisplayPreferences();
 
 function render(a){
-let number=a.scene[3]+1;let h='<article data-number="'+number+'" class="'+(card?'card':'')+'"><b class=l'+a.l+'>'+levels[a.l]+'</b><small>卡片 '+number+' 号 · </small><button class="favorite" data-favorite="'+number+'" aria-pressed="'+favorites.has(idOf(a))+'">'+(favorites.has(idOf(a))?'★ 已收藏':'☆ 收藏')+'</button><small>' +(a.l?a.r+' · ':'')+'第 '+a.n+' 页</small><br><small>'+esc(a.c+(a.s?' / '+a.s:''))+'</small><h2>'+esc(a.t)+'</h2>'
+let number=a.scene[3]+1;let h='<article data-number="'+number+'" class="'+(card?'card':'')+'"><b class=l'+a.l+'>'+levels[a.l]+'</b><small>卡片 '+number+' 号 · </small><button class="favorite" data-favorite="'+number+'" aria-pressed="'+favorites.has(idOf(a))+'">'+(favorites.has(idOf(a))?'★ 已收藏':'☆ 收藏')+'</button><button type="button" class="share-card" data-share="'+number+'" aria-label="复制第 '+number+' 号知识点链接">复制链接</button><small>' +(a.l?a.r+' · ':'')+'第 '+a.n+' 页</small><br><small>'+esc(a.c+(a.s?' / '+a.s:''))+'</small><h2>'+esc(a.t)+'</h2>'
 if(!card||open)h+='<hr>'+a.p.map(p=>'<p>'+formatNotes(p)+'</p>').join('')
 h+=mini(a);if(!card||open)h+=quizView(a);return h+(card?'<button type="button" data-card-flip aria-expanded="'+String(open)+'">'+(open?'合上答案':'点击翻开答案')+'</button>':'')+'</article>'}
 function updateStudyCounts(){
@@ -300,7 +300,24 @@ q.addEventListener('compositionstart',()=>{searchComposing=true;clearTimeout(sea
 q.addEventListener('compositionend',()=>{searchComposing=false;scheduleSearch()});
 q.addEventListener('input',e=>{if(!searchComposing&&!e.isComposing)scheduleSearch()});
 q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!searchComposing&&!e.isComposing){e.preventDefault();filter()}});
-$('#prev').onclick=()=>move(-1);$('#next').onclick=()=>move(1);list.onclick=(e)=>{let b=e.target.closest('[data-favorite]');if(b){syncStored();let id=course+'-'+b.dataset.favorite;favorites.has(id)?favorites.delete(id):favorites.add(id);saved.favorites=[...favorites];if(!storage.write(saved))$('#memorymsg').textContent='浏览器未允许保存收藏';updateStudyCounts();if(favoritesOnly)filter();else {b.textContent=favorites.has(id)?'★ 已收藏':'☆ 收藏';b.setAttribute('aria-pressed',favorites.has(id))}return}if(e.target.closest('.quiz'))return;let explicit=!!e.target.closest('[data-card-flip]');flip(explicit,explicit&&e.detail===0)};$('#flip').onclick=()=>flip(true)
+$('#prev').onclick=()=>move(-1);$('#next').onclick=()=>move(1);list.onclick=(e)=>{let share=e.target.closest('[data-share]');if(share){copyCardLink(share);return}let b=e.target.closest('[data-favorite]');if(b){syncStored();let id=course+'-'+b.dataset.favorite;favorites.has(id)?favorites.delete(id):favorites.add(id);saved.favorites=[...favorites];if(!storage.write(saved))$('#memorymsg').textContent='浏览器未允许保存收藏';updateStudyCounts();if(favoritesOnly)filter();else {b.textContent=favorites.has(id)?'★ 已收藏':'☆ 收藏';b.setAttribute('aria-pressed',favorites.has(id))}return}if(e.target.closest('.quiz'))return;let explicit=!!e.target.closest('[data-card-flip]');flip(explicit,explicit&&e.detail===0)};$('#flip').onclick=()=>flip(true)
+async function copyCardLink(button){
+ let number=Number(button.dataset.share),base=location.protocol.startsWith('http')?location.href:'https://yangzhiganlu1.github.io/law-study-comics/';
+ let link=new URL(base);link.search='';link.hash='card='+course+'-'+number;
+ try{
+  if(!navigator.clipboard?.writeText)throw Error('clipboard unavailable');
+  await navigator.clipboard.writeText(link.href);
+  button.textContent='已复制';$('#memorymsg').textContent='知识点链接已复制';
+  setTimeout(()=>{if(button.isConnected)button.textContent='复制链接'},2000)
+ }catch{window.prompt('请复制下面的知识点链接：',link.href)}
+}
+function openCardLink(){
+ let match=location.hash.match(/^#card=([01])-([1-9]\d*)$/);if(!match)return;
+ let targetCourse=Number(match[1]),number=Number(match[2]);if(!data[targetCourse].cards[number-1])return;
+ if(course!==targetCourse)init(targetCourse);
+ $('#jumpnum').value=number;jumpTo(number)
+}
+addEventListener('hashchange',openCardLink);
 $('#jump').onclick=()=>jumpTo(Number($('#jumpnum').value))
 $('#jumpnum').onkeydown=e=>{if(e.key==='Enter')jumpTo(Number(e.target.value))}
 function resumePosition(v){if(!v)return;card=!!v.card;init(v.course);jumpTo(v.number)}
@@ -477,5 +494,5 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
 const toolbar=document.querySelector('header .bar'),filterPanel=document.querySelector('#filters');
 function placeFilters(){if(innerWidth>=1100)toolbar.insertBefore(filterPanel,document.querySelector('#quizToggle'));else document.querySelector('header').appendChild(filterPanel)}
 placeFilters();addEventListener('resize',placeFilters);
-init(0);showResume()
+init(0);showResume();openCardLink()
 </script></html>
