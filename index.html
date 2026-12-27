@@ -278,16 +278,23 @@ function showPracticeResult(answers){
    $('#retryWrong').onclick=()=>{syncStored();if(practiceDraft(course)&&!confirm('重做错题会替换本课程未完成的刷题进度，确定继续吗？'))return;runPractice(wrong)};$('#practiceAgain').onclick=()=>{pane.close();openPractice()};body.querySelectorAll('[data-review-jump]').forEach(b=>b.onclick=()=>{let number=Number(b.dataset.reviewJump);pane.close();card=false;jumpTo(number)});}
 function runPractice(ids,restored=null){
  let at=restored?.at||0,answers=restored?restored.answers.map(x=>({...x,correct:x.selected===numberedQuiz[x.id][2]})):[],selected=restored?.selected??null;
- function save(){savePractice({ids,at,answers,selected})}
+ syncStored();let expectedDraft=JSON.stringify(saved.practiceDrafts?.[course]??null),practiceSession=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+ function currentPractice(){
+  syncStored();if(JSON.stringify(saved.practiceDrafts?.[course]??null)===expectedDraft)return true;
+  body.innerHTML='<h2>刷题进度已更新</h2><p role="status">同一课程的刷题进度已在其他标签页更改。为避免覆盖新进度，请重新进入刷题。</p><button id="reopenPractice" class="primary">返回刷题设置</button>';
+  $('#reopenPractice').onclick=()=>{pane.close();openPractice()};return false
+ }
+ function save(){if(!currentPractice())return false;let draft={ids,at,answers,selected,sessionId:practiceSession};savePractice(draft);expectedDraft=JSON.stringify(draft);return true}
  function show(){
+  if(!currentPractice())return;
   if(at>=ids.length){completePractice(answers);showPracticeResult(answers);return}
-  save();let id=ids[at],q=numberedQuiz[id],cardNo=Number(id.split('-')[1]),submitted=answers.length>at;
+  if(!save())return;let id=ids[at],q=numberedQuiz[id],cardNo=Number(id.split('-')[1]),submitted=answers.length>at;
   body.innerHTML='<h2>独立刷题 <small>'+(at+1)+' / '+ids.length+'</small></h2><p class="hint">卡片 '+cardNo+' 号 · '+esc(data[course].cards[cardNo-1].t)+'</p><div class="practice-question"><p>'+esc(q[0])+'</p>'+q[1].map((x,i)=>'<label><input type="radio" name="practiceAnswer" value="'+i+'"'+(selected===i?' checked':'')+(submitted?' disabled':'')+'><span>'+String.fromCharCode(65+i)+'．'+esc(x)+'</span></label>').join('')+'</div><button id="submitPractice" class="primary"'+(submitted?' disabled':'')+'>提交答案</button><div id="practiceFeedback" aria-live="polite"></div>';
   function feedback(correct){$('#practiceFeedback').innerHTML='<p class="'+(correct?'correct':'incorrect')+'">'+(correct?'回答正确':'回答错误')+' · 正确答案 '+String.fromCharCode(65+q[2])+'</p><p>'+esc(q[3])+'</p>'+questionReferences(id)+(wrongCards.has(id)?'<p>'+wrongSummary(id).replace(/<button[^>]*>.*?<\/button>/,'')+'</p>':'')+'<button class="primary" id="nextPractice">'+(at===ids.length-1?'查看结果':'下一题')+'</button>';
    $('#nextPractice').onclick=()=>{at++;selected=null;show();body.scrollTop=0;pane.scrollTop=0}}
   body.querySelectorAll('input[name=practiceAnswer]').forEach(x=>x.onchange=()=>{selected=Number(x.value);save()});
   if(submitted)feedback(answers[at].correct);
-  $('#submitPractice').onclick=()=>{if(selected===null){$('#practiceFeedback').textContent='请先选择一个选项。';return}
+  $('#submitPractice').onclick=()=>{if(!currentPractice())return;if(selected===null){$('#practiceFeedback').textContent='请先选择一个选项。';return}
    let correct=selected===q[2];recordAttempt(id,correct);answers.push({id,correct,selected});save();body.querySelectorAll('input[name=practiceAnswer]').forEach(x=>x.disabled=true);$('#submitPractice').disabled=true;feedback(correct)
   }
  }
