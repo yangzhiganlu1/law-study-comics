@@ -8,7 +8,7 @@
 @media(max-width:500px){footer{gap:4px;padding-left:6px;padding-right:6px}footer button{padding:7px 3px;font-size:14px;white-space:nowrap}}
 @media(max-width:1099px){header{display:block}header .bar{display:flex}header #filters{width:100%}}
 #storageWarning{position:fixed;z-index:20;top:64px;left:50%;transform:translateX(-50%);width:min(620px,calc(100% - 20px));box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;background:#fff6dc;border:1px solid #a86710;border-radius:12px;box-shadow:0 4px 18px #0003;color:#603d0a;font-size:14px}#storageWarning[hidden]{display:none}#storageWarning span{flex:1 1 220px}#storageWarning button{min-height:38px;padding:6px 10px}
-#cacheNotice{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 12px;margin:10px 0;background:#fff6dc;border:1px solid #d6a54b;border-radius:10px;color:#694610;font-size:14px}#cacheNotice[hidden]{display:none}#cacheNotice span{flex:1 1 220px}#cacheNotice button{padding:5px 9px;min-height:36px}#recoveryNotice{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 12px;margin:10px 0;background:#fff1e8;border:1px solid #d98b64;border-radius:10px;color:#68351e;font-size:14px}#recoveryNotice[hidden]{display:none}#recoveryNotice span{flex:1 1 220px}#recoveryNotice button{padding:5px 9px;min-height:36px}</style>
+#cacheNotice{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 12px;margin:10px 0;background:#fff6dc;border:1px solid #d6a54b;border-radius:10px;color:#694610;font-size:14px}#cacheNotice[hidden]{display:none}#cacheNotice span{flex:1 1 220px}#cacheNotice button{padding:5px 9px;min-height:36px}#recoveryNotice{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 12px;margin:10px 0;background:#fff1e8;border:1px solid #d98b64;border-radius:10px;color:#68351e;font-size:14px}#recoveryNotice[hidden]{display:none}#recoveryNotice span{flex:1 1 220px}#recoveryNotice button{padding:5px 9px;min-height:36px}#studyBody h2:focus-visible,#practiceFeedback:focus-visible{outline:2px solid #176a60;outline-offset:4px;border-radius:4px}</style>
 <main><header><div class="bar"><nav><button>劳动与社会保障法</button><button>物权法</button></nav><button id="quizToggle">题开</button><button id="comic">漫画开</button><button id="mode">进入翻卡</button><button id="filterToggle" aria-expanded="false">筛选</button></div></header>
 <div id="recoveryNotice" role="alert" hidden><span>检测到学习记录部分损坏，已尽量读取可用内容。保存前会保留原始数据；也可导出原始记录或导入之前的备份。</span><button id="exportRecovery" type="button">导出原始记录</button></div>
 <div id="cacheNotice" role="status" hidden><span>当前显示缓存版本，内容可能不是最新。网络恢复后可刷新。</span><button id="cacheReload" type="button">刷新页面</button><button id="cacheClose" type="button" aria-label="关闭缓存提示">关闭</button></div>
@@ -316,6 +316,7 @@ function wrongSummary(id){
 }
 const pane=document.querySelector('#studyDialog'),body=document.querySelector('#studyBody');
 function closeStudy(){pane.close()}
+function focusStudyHeading(){let h=body.querySelector('h2');if(h){h.tabIndex=-1;h.focus()}}
 document.querySelector('#closeStudy').onclick=closeStudy;
 function makeOption(value,label,selected){return '<option value="'+esc(String(value))+'"'+(selected?' selected':'')+'>'+esc(label)+'</option>'}
 function validPracticeDraft(k,v){
@@ -332,23 +333,23 @@ function openPractice(){
  syncStored();pane.showModal();
  const options=[...new Set(data[course].cards.map(x=>x.c))].map(c=>makeOption(c,c,false)).join(''),draft=practiceDraft(course),lastResult=lastPracticeResult(course);
  body.innerHTML='<h2>独立刷题</h2><p class="hint">当前课程 · '+(course?'物权法':'劳动与社会保障法')+'。提交后显示答案与解析。</p>'+(draft?'<button id="continuePractice" class="primary">继续上次刷题 · '+(draft.at+1)+' / '+draft.ids.length+'</button><p class="hint">开始新练习会替换本课程未完成的刷题进度。</p>':'')+(lastResult?'<p><button id="viewLastResult">查看最近一次结果 · '+lastResult.answers.length+' 题</button></p>':'')+'<div class="study-controls"><label>练习范围<select id="practiceScope"><option value="all">全部题目</option><option value="chapter">按章节</option><option value="wrong">我的错题</option><option value="favorites">我的收藏</option></select></label><label id="practiceChapterWrap" hidden>章节<select id="practiceChapter">'+options+'</select></label><label>知识点等级<select id="practiceLevel"><option value="">全部等级</option><option value="识记">识记</option><option value="熟悉">熟悉</option><option value="掌握">掌握</option></select></label><label>题数<select id="practiceCount"><option value="10">10 题</option><option value="20">20 题</option><option value="all">全部</option></select></label><label>顺序<select id="practiceOrder"><option value="random">乱序</option><option value="ordered">顺序</option></select></label></div><button class="primary" id="startPractice">开始练习</button><div id="practiceError" role="status"></div>';
- if(draft)$('#continuePractice').onclick=()=>{syncStored();let latest=practiceDraft(course);if(latest)runPractice(latest.ids,latest);else $('#practiceError').textContent='这份进度已在其他标签页完成或替换，请重新设置。'};
- if(lastResult)$('#viewLastResult').onclick=()=>{syncStored();let latest=lastPracticeResult(course);if(latest)showPracticeResult(latest.answers.map(a=>({...a,correct:a.selected===numberedQuiz[a.id][2]})));else $('#practiceError').textContent='最近结果已在其他标签页更改，请重新打开。'};
+ if(draft)$('#continuePractice').onclick=e=>{syncStored();let latest=practiceDraft(course);if(latest){runPractice(latest.ids,latest);if(e.detail===0)focusStudyHeading()}else $('#practiceError').textContent='这份进度已在其他标签页完成或替换，请重新设置。'};
+ if(lastResult)$('#viewLastResult').onclick=e=>{syncStored();let latest=lastPracticeResult(course);if(latest){showPracticeResult(latest.answers.map(a=>({...a,correct:a.selected===numberedQuiz[a.id][2]})));if(e.detail===0)focusStudyHeading()}else $('#practiceError').textContent='最近结果已在其他标签页更改，请重新打开。'};
  $('#practiceScope').onchange=e=>$('#practiceChapterWrap').hidden=e.target.value!=='chapter';
- $('#startPractice').onclick=()=>{
+ $('#startPractice').onclick=e=>{
   syncStored();const scope=$('#practiceScope').value,ch=$('#practiceChapter').value,level=$('#practiceLevel').value,count=$('#practiceCount').value,order=$('#practiceOrder').value;
   let ids=data[course].cards.filter(a=>(!level||levels[a.l]===level)&&(scope==='all'||scope==='wrong'&&wrongCards.has(idOf(a))||scope==='favorites'&&favorites.has(idOf(a))||scope==='chapter'&&a.c===ch)).map(a=>idOf(a));
   if(!ids.length){$('#practiceError').textContent=scope==='wrong'?'当前课程和等级下暂无错题。':scope==='favorites'?'当前课程和等级下暂无收藏题目。':'当前范围和等级下没有题目。';return}
   syncStored();if(practiceDraft(course)&&!confirm('开始新练习会替换本课程未完成的刷题进度，确定继续吗？'))return;
   if(order==='random')for(let i=ids.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
-  if(count!=='all')ids=ids.slice(0,Number(count));runPractice(ids)
+  if(count!=='all')ids=ids.slice(0,Number(count));runPractice(ids);if(e.detail===0)focusStudyHeading()
  };
 }
 function showPracticeResult(answers){
  let wrong=answers.filter(x=>!x.correct).map(x=>x.id),right=answers.length-wrong.length;
    let review=answers.filter(x=>!x.correct).map(x=>{let no=Number(x.id.split('-')[1]),q=numberedQuiz[x.id],a=data[course].cards[no-1];return '<article class="practice-review-item"><h3>卡片 '+no+' 号 · '+esc(a.t)+'</h3><p>'+esc(q[0])+'</p><p class="incorrect">你的答案：'+String.fromCharCode(65+x.selected)+'．'+esc(q[1][x.selected])+'</p><p class="correct">正确答案：'+String.fromCharCode(65+q[2])+'．'+esc(q[1][q[2]])+'</p><p>解析：'+esc(q[3])+'</p>'+questionReferences(x.id)+'<details><summary>查看知识点正文</summary><div class="review-notes">'+a.p.map(text=>'<p>'+formatNotes(text)+'</p>').join('')+'</div></details><button type="button" data-review-jump="'+no+'">前往知识点 '+no+' 号</button></article>'}).join('');
    body.innerHTML='<h2>练习完成</h2><p>答对 <strong>'+right+'</strong> / '+answers.length+' 题，正确率 '+Math.round(right/answers.length*100)+'%。</p><p>错题已自动收录。结果按当前题库显示，答对已有错题时会记录连续答对次数。</p><div class="practice-actions"><button id="retryWrong"'+(wrong.length?'':' disabled')+'>重做本轮错题（'+wrong.length+'）</button><button id="practiceAgain">重新设置</button></div><div class="practice-review"><h3>本轮错题复盘（'+wrong.length+'）</h3>'+(review||'<p>本轮没有错题。</p>')+'</div>';
-   $('#retryWrong').onclick=()=>{syncStored();if(practiceDraft(course)&&!confirm('重做错题会替换本课程未完成的刷题进度，确定继续吗？'))return;runPractice(wrong)};$('#practiceAgain').onclick=()=>{pane.close();openPractice()};body.querySelectorAll('[data-review-jump]').forEach(b=>b.onclick=()=>{let number=Number(b.dataset.reviewJump);pane.close();card=false;jumpTo(number)});}
+   $('#retryWrong').onclick=e=>{syncStored();if(practiceDraft(course)&&!confirm('重做错题会替换本课程未完成的刷题进度，确定继续吗？'))return;runPractice(wrong);if(e.detail===0)focusStudyHeading()};$('#practiceAgain').onclick=e=>{pane.close();openPractice();if(e.detail===0)focusStudyHeading()};body.querySelectorAll('[data-review-jump]').forEach(b=>b.onclick=()=>{let number=Number(b.dataset.reviewJump);pane.close();card=false;jumpTo(number)});}
 function runPractice(ids,restored=null){
  let at=restored?.at||0,answers=restored?restored.answers.map(x=>({...x,correct:x.selected===numberedQuiz[x.id][2]})):[],selected=restored?.selected??null;
  syncStored();let expectedDraft=JSON.stringify(saved.practiceDrafts?.[course]??null),practiceSession=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
@@ -362,18 +363,18 @@ function runPractice(ids,restored=null){
   if(!currentPractice())return;
   if(at>=ids.length){completePractice(answers);showPracticeResult(answers);return}
   if(!save())return;let id=ids[at],q=numberedQuiz[id],cardNo=Number(id.split('-')[1]),submitted=answers.length>at;
-  body.innerHTML='<h2>独立刷题 <small>'+(at+1)+' / '+ids.length+'</small></h2><p class="hint">卡片 '+cardNo+' 号 · '+esc(data[course].cards[cardNo-1].t)+'</p><div class="practice-question"><p>'+esc(q[0])+'</p>'+q[1].map((x,i)=>'<label><input type="radio" name="practiceAnswer" value="'+i+'"'+(selected===i?' checked':'')+(submitted?' disabled':'')+'><span>'+String.fromCharCode(65+i)+'．'+esc(x)+'</span></label>').join('')+'</div><button id="submitPractice" class="primary"'+(submitted?' disabled':'')+'>提交答案</button><div id="practiceFeedback" aria-live="polite"></div>';
+  body.innerHTML='<h2>独立刷题 <small>'+(at+1)+' / '+ids.length+'</small></h2><p class="hint">卡片 '+cardNo+' 号 · '+esc(data[course].cards[cardNo-1].t)+'</p><div class="practice-question"><p>'+esc(q[0])+'</p>'+q[1].map((x,i)=>'<label><input type="radio" name="practiceAnswer" value="'+i+'"'+(selected===i?' checked':'')+(submitted?' disabled':'')+'><span>'+String.fromCharCode(65+i)+'．'+esc(x)+'</span></label>').join('')+'</div><button id="submitPractice" class="primary"'+(submitted?' disabled':'')+'>提交答案</button><div id="practiceFeedback" aria-live="polite" tabindex="-1"></div>';
   function feedback(correct){$('#practiceFeedback').innerHTML='<p class="'+(correct?'correct':'incorrect')+'">'+(correct?'回答正确':'回答错误')+' · 正确答案 '+String.fromCharCode(65+q[2])+'</p><p>'+esc(q[3])+'</p>'+questionReferences(id)+(wrongCards.has(id)?'<p>'+wrongSummary(id).replace(/<button[^>]*>.*?<\/button>/,'')+'</p>':'')+'<button class="primary" id="nextPractice">'+(at===ids.length-1?'查看结果':'下一题')+'</button>';
-   $('#nextPractice').onclick=()=>{at++;selected=null;show();body.scrollTop=0;pane.scrollTop=0}}
+   $('#nextPractice').onclick=e=>{at++;selected=null;show();body.scrollTop=0;pane.scrollTop=0;if(e.detail===0)focusStudyHeading()}}
   body.querySelectorAll('input[name=practiceAnswer]').forEach(x=>x.onchange=()=>{selected=Number(x.value);save()});
   if(submitted)feedback(answers[at].correct);
-  $('#submitPractice').onclick=()=>{if(!currentPractice())return;if(selected===null){$('#practiceFeedback').textContent='请先选择一个选项。';return}
-   let correct=selected===q[2];recordAttempt(id,correct);answers.push({id,correct,selected});save();body.querySelectorAll('input[name=practiceAnswer]').forEach(x=>x.disabled=true);$('#submitPractice').disabled=true;feedback(correct)
+  $('#submitPractice').onclick=e=>{if(!currentPractice())return;if(selected===null){$('#practiceFeedback').textContent='请先选择一个选项。';return}
+   let correct=selected===q[2];recordAttempt(id,correct);answers.push({id,correct,selected});save();body.querySelectorAll('input[name=practiceAnswer]').forEach(x=>x.disabled=true);$('#submitPractice').disabled=true;feedback(correct);if(e.detail===0)$('#practiceFeedback').focus()
   }
  }
  show()
 }
-document.querySelector('#practice').onclick=openPractice;
+document.querySelector('#practice').onclick=e=>{openPractice();if(e.detail===0)focusStudyHeading()};
 const comparisonItems=[
  ['劳动关系与独立劳务','劳动关系通常涉及单位对劳动者的组织管理，劳动融入单位业务。独立劳务通常由提供者较自主地安排工作，按约完成服务。','不能只看合同名称，需综合工作安排、管理、报酬和主体资格。'],
  ['劳动合同解除与终止','解除通常是在合同期限届满前依法律或约定条件结束劳动合同。终止是合同因期满等法定原因结束。','是否有经济补偿，应根据具体解除或终止事由判断。'],
