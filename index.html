@@ -8,8 +8,9 @@
 @media(max-width:500px){footer{gap:4px;padding-left:6px;padding-right:6px}footer button{padding:7px 3px;font-size:14px;white-space:nowrap}}
 @media(max-width:1099px){header{display:block}header .bar{display:flex}header #filters{width:100%}}
 #storageWarning{position:fixed;z-index:20;top:64px;left:50%;transform:translateX(-50%);width:min(620px,calc(100% - 20px));box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;background:#fff6dc;border:1px solid #a86710;border-radius:12px;box-shadow:0 4px 18px #0003;color:#603d0a;font-size:14px}#storageWarning[hidden]{display:none}#storageWarning span{flex:1 1 220px}#storageWarning button{min-height:38px;padding:6px 10px}
-</style>
+#cacheNotice{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 12px;margin:10px 0;background:#fff6dc;border:1px solid #d6a54b;border-radius:10px;color:#694610;font-size:14px}#cacheNotice[hidden]{display:none}#cacheNotice span{flex:1 1 220px}#cacheNotice button{padding:5px 9px;min-height:36px}</style>
 <main><header><div class="bar"><nav><button>劳动与社会保障法</button><button>物权法</button></nav><button id="quizToggle">题开</button><button id="comic">漫画开</button><button id="mode">进入翻卡</button><button id="filterToggle" aria-expanded="false">筛选</button></div></header>
+<div id="cacheNotice" role="status" hidden><span>当前显示缓存版本，内容可能不是最新。网络恢复后可刷新。</span><button id="cacheReload" type="button">刷新页面</button><button id="cacheClose" type="button" aria-label="关闭缓存提示">关闭</button></div>
 <details><summary>课程概览与标记说明</summary><p><b>识记</b><b class=l1>熟悉 · 领会</b><b class=l2>掌握 · 应用类</b></p>章节星级为依据讲义首页重点、难点整理的复习建议，★★★优先复习，★★较重要，★基础了解；并非老师标注或考试分值。漫画为辅助理解的简化示例，答题请结合下方讲义。黄色标注精选复习词，未统计真题频次。文字来自扫描讲义，疑难处可按页码核对；标有“整理校正”的内容依据现行法规修订。原文合讲的考点共用解析。<p id=about></p></details>
 <section id="filters"><div class=row><select id=chapter aria-label=章节></select><select id=level aria-label=等级><option value="">全部等级</option><option>识记</option><option>熟悉</option><option>掌握</option></select></div>
 <div class=row><input id=q type=search placeholder="搜索标题或正文"><button id=reset>重置</button></div></section>
@@ -409,6 +410,7 @@ addEventListener('storage',e=>{
  document.querySelectorAll('.quiz[data-quiz-number]').forEach(box=>{let status=box.querySelector('.wrong-status');if(status)status.innerHTML=wrongSummary(course+'-'+box.dataset.quizNumber)});
  if(favoritesOnly||wrongOnly)$('#memorymsg').textContent='另一标签页已更新记录，重新打开当前列表可查看最新内容';
 });
+{const navigation=performance.getEntriesByType?.('navigation')?.[0];const cached=navigation?.serverTiming?.some(x=>x.name==='law-cached');if(cached||!navigator.onLine)document.querySelector('#cacheNotice').hidden=false;document.querySelector('#cacheReload').onclick=()=>location.reload();document.querySelector('#cacheClose').onclick=()=>document.querySelector('#cacheNotice').hidden=true;}
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 
 const toolbar=document.querySelector('header .bar'),filterPanel=document.querySelector('#filters');
