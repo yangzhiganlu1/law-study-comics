@@ -224,7 +224,7 @@ $('footer').hidden=!card||!n
 $('#count').innerHTML=!n?'没有匹配的知识点，请调整筛选条件。':card?'第 '+(pos+1)+' / '+n+' 张 · '+(random?'乱序':'顺序')+'<progress max="'+n+'" value="'+(pos+1)+'"></progress>':'全文阅读 · '+n+' 个知识点'
 list.innerHTML=!n?'':card?render(items[pos]):items.map(a=>render(a)).join('')
 $('#prev').disabled=!pos;$('#next').textContent=pos===n-1?'再来一轮':'下一张';updateTopButton()}
-function move(d){if(pos+d>=items.length)return filter();pos=Math.max(0,pos+d);open=false;draw();persist(items[pos]);showResume();scrollTo(0,0)}
+function move(d){if(pos+d>=items.length){filter();if(items.length){persist(items[pos]);showResume()}return}pos=Math.max(0,pos+d);open=false;draw();persist(items[pos]);showResume();scrollTo(0,0)}
 function flip(){if(!card||!items.length||String(getSelection()))return;open=!open;draw();if(!open)scrollTo(0,0)}
 $('#filterToggle').onclick=()=>{let v=$('#filters').classList.toggle('expanded');$('#filterToggle').setAttribute('aria-expanded',v);$('#filterToggle').textContent=v?'收起':'筛选'}
 $('#mode').onclick=()=>{
