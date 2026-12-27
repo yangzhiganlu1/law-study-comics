@@ -205,8 +205,13 @@ function render(a){
 let number=a.scene[3]+1;let h='<article data-number="'+number+'" class="'+(card?'card':'')+'"><b class=l'+a.l+'>'+levels[a.l]+'</b><small>卡片 '+number+' 号 · </small><button class="favorite" data-favorite="'+number+'" aria-pressed="'+favorites.has(idOf(a))+'">'+(favorites.has(idOf(a))?'★ 已收藏':'☆ 收藏')+'</button><small>' +(a.l?a.r+' · ':'')+'第 '+a.n+' 页</small><br><small>'+esc(a.c+(a.s?' / '+a.s:''))+'</small><h2>'+esc(a.t)+'</h2>'
 if(!card||open)h+='<hr>'+a.p.map(p=>'<p>'+formatNotes(p)+'</p>').join('')
 h+=mini(a);if(!card||open)h+=quizView(a);return h+(card?'<button>'+(open?'合上答案':'点击翻开答案')+'</button>':'')+'</article>'}
+function updateStudyCounts(){
+ let prefix=course+'-',count=set=>[...set].filter(id=>typeof id==='string'&&id.startsWith(prefix)).length,f=count(favorites),w=count(wrongCards);
+ $('#favorites').textContent=(favoritesOnly?'★ 我的收藏':'☆ 收藏')+' '+f;$('#favorites').setAttribute('aria-label','当前课程收藏 '+f+' 个知识点');
+ $('#wrongTag').textContent='错题 '+w;$('#wrongTag').setAttribute('aria-label','当前课程错题 '+w+' 个知识点')
+}
 function draw(){
-let n=items.length
+updateStudyCounts();let n=items.length
 $('#mode').textContent=card?'返回全文':'进入翻卡'
 $('#order').hidden=!card;$('#order').textContent=random?'乱序':'顺序';$('#order').setAttribute('aria-label',random?'当前乱序，点击切换到顺序':'当前顺序，点击切换到乱序');$('#order').setAttribute('aria-pressed',String(random))
 $('footer').hidden=!card||!n
@@ -235,7 +240,7 @@ q.addEventListener('compositionstart',()=>{searchComposing=true;clearTimeout(sea
 q.addEventListener('compositionend',()=>{searchComposing=false;scheduleSearch()});
 q.addEventListener('input',e=>{if(!searchComposing&&!e.isComposing)scheduleSearch()});
 q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!searchComposing&&!e.isComposing){e.preventDefault();filter()}});
-$('#prev').onclick=()=>move(-1);$('#next').onclick=()=>move(1);list.onclick=(e)=>{let b=e.target.closest('[data-favorite]');if(b){syncStored();let id=course+'-'+b.dataset.favorite;favorites.has(id)?favorites.delete(id):favorites.add(id);saved.favorites=[...favorites];if(!storage.write(saved))$('#memorymsg').textContent='浏览器未允许保存收藏';if(favoritesOnly)filter();else {b.textContent=favorites.has(id)?'★ 已收藏':'☆ 收藏';b.setAttribute('aria-pressed',favorites.has(id))}return}if(e.target.closest('.quiz'))return;flip()};$('#flip').onclick=$('#flip').onclick=flip
+$('#prev').onclick=()=>move(-1);$('#next').onclick=()=>move(1);list.onclick=(e)=>{let b=e.target.closest('[data-favorite]');if(b){syncStored();let id=course+'-'+b.dataset.favorite;favorites.has(id)?favorites.delete(id):favorites.add(id);saved.favorites=[...favorites];if(!storage.write(saved))$('#memorymsg').textContent='浏览器未允许保存收藏';updateStudyCounts();if(favoritesOnly)filter();else {b.textContent=favorites.has(id)?'★ 已收藏':'☆ 收藏';b.setAttribute('aria-pressed',favorites.has(id))}return}if(e.target.closest('.quiz'))return;flip()};$('#flip').onclick=$('#flip').onclick=flip
 $('#jump').onclick=()=>jumpTo(Number($('#jumpnum').value))
 $('#jumpnum').onkeydown=e=>{if(e.key==='Enter')jumpTo(Number(e.target.value))}
 function resumePosition(v){if(!v)return;card=!!v.card;init(v.course);jumpTo(v.number)}
@@ -243,7 +248,7 @@ $('#resume').onclick=()=>resumePosition(saved.last);$('#resumeCourse').onclick=(
 $('#favorites').onclick=()=>{favoritesOnly=!favoritesOnly;wrongOnly=false;$('#wrongTag').setAttribute('aria-pressed','false');$('#favorites').setAttribute('aria-pressed',favoritesOnly);$('#favorites').textContent=favoritesOnly?'★ 我的收藏':'☆ 收藏';filter()}
 $('#wrongTag').onclick=()=>{wrongOnly=!wrongOnly;favoritesOnly=false;$('#favorites').setAttribute('aria-pressed','false');$('#favorites').textContent='☆ 收藏';$('#wrongTag').setAttribute('aria-pressed',wrongOnly);filter()}
 list.addEventListener('change',e=>{if(!e.target.matches('.quiz input[type=radio]'))return;let box=e.target.closest('.quiz'),num=Number(box.dataset.quizNumber),id=course+'-'+num,q=numberedQuiz[id];if(!q||box.dataset.answered==='true')return;syncStored();let correct=Number(e.target.value)===q[2];box.dataset.answered='true';if(!correct||wrongCards.has(id))recordAttempt(id,correct);box.querySelector('.wrong-status').innerHTML=wrongSummary(id);box.querySelectorAll('input[type=radio]').forEach(x=>x.disabled=true);box.querySelector('.inline-attempt').innerHTML='<span class="'+(correct?'correct':'incorrect')+'">'+(correct?'本次答对':'本次答错')+'</span> <button type="button" class="retry-inline">再练一次</button>'})
-list.addEventListener('click',e=>{let retry=e.target.closest('.retry-inline');if(retry){let box=retry.closest('.quiz');delete box.dataset.answered;box.querySelectorAll('input[type=radio]').forEach(x=>{x.disabled=false;x.checked=false});box.querySelector('.inline-attempt').textContent='';return}let b=e.target.closest('.remove-wrong');if(!b)return;syncStored();let box=b.closest('.quiz'),id=course+'-'+box.dataset.quizNumber;wrongCards.delete(id);saved.wrongCards=[...wrongCards];if(!storage.write(saved))$('#memorymsg').textContent='浏览器未允许保存错题';if(wrongOnly){let oldTop=scrollY;filter();scrollTo(0,oldTop)}else box.querySelector('.wrong-status').textContent='已移出错题'})
+list.addEventListener('click',e=>{let retry=e.target.closest('.retry-inline');if(retry){let box=retry.closest('.quiz');delete box.dataset.answered;box.querySelectorAll('input[type=radio]').forEach(x=>{x.disabled=false;x.checked=false});box.querySelector('.inline-attempt').textContent='';return}let b=e.target.closest('.remove-wrong');if(!b)return;syncStored();let box=b.closest('.quiz'),id=course+'-'+box.dataset.quizNumber;wrongCards.delete(id);saved.wrongCards=[...wrongCards];if(!storage.write(saved))$('#memorymsg').textContent='浏览器未允许保存错题';updateStudyCounts();if(wrongOnly){let oldTop=scrollY;filter();scrollTo(0,oldTop)}else box.querySelector('.wrong-status').textContent='已移出错题'})
 
 let saveTimer,readingScrollArmed=false;
 function updateTopButton(){$('#top').hidden=card||scrollY<500}
@@ -257,7 +262,7 @@ function recordAttempt(id,correct){
  syncStored();let stats=quizStats(),old=stats[id]||{wrong:0,streak:0,lastWrong:null};
  if(correct){if(wrongCards.has(id))old.streak=(old.streak||0)+1}
  else {old.wrong=(old.wrong||0)+1;old.streak=0;old.lastWrong=new Date().toISOString();wrongCards.add(id)}
- stats[id]=old;saved.quizStats=stats;saved.wrongCards=[...wrongCards];
+ stats[id]=old;saved.quizStats=stats;saved.wrongCards=[...wrongCards];updateStudyCounts();
  if(!storage.write(saved))$('#memorymsg').textContent='浏览器未允许保存学习记录';
 }
 function wrongSummary(id){
@@ -375,7 +380,7 @@ document.querySelector('#importFile').onchange=async e=>{
 };
 addEventListener('storage',e=>{
  if(e.key!==key||!syncStored())return;
- showResume();
+ showResume();updateStudyCounts();
  document.querySelectorAll('[data-favorite]').forEach(b=>{let id=course+'-'+b.dataset.favorite,isFavorite=favorites.has(id);b.textContent=isFavorite?'★ 已收藏':'☆ 收藏';b.setAttribute('aria-pressed',isFavorite)});
  document.querySelectorAll('.quiz[data-quiz-number]').forEach(box=>{let status=box.querySelector('.wrong-status');if(status)status.innerHTML=wrongSummary(course+'-'+box.dataset.quizNumber)});
  if(favoritesOnly||wrongOnly)$('#memorymsg').textContent='另一标签页已更新记录，重新打开当前列表可查看最新内容';
