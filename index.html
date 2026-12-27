@@ -290,7 +290,7 @@ $('#order').onclick=()=>{
  let selected=items.findIndex(x=>x.scene[3]===active.scene[3]);if(selected>=0){if(random){items.unshift(items.splice(selected,1)[0]);pos=0}else pos=selected}
  open=wasOpen;draw();persist(items[pos]);showResume();scrollTo(0,oldY)
 }
-$('#reset').onclick=()=>{random=false;init(course)}
+$('#reset').onclick=()=>{random=false;favoritesOnly=false;wrongOnly=false;$('#favorites').setAttribute('aria-pressed','false');$('#wrongTag').setAttribute('aria-pressed','false');init(course)}
 chap.onchange=lev.onchange=filter;
 function scheduleSearch(){clearTimeout(searchTimer);searchTimer=setTimeout(filter,180)}
 q.addEventListener('compositionstart',()=>{searchComposing=true;clearTimeout(searchTimer)});
