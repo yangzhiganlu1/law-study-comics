@@ -51,7 +51,7 @@ function persist(a){if(!a)return;syncStored();let previous=saved.last,v={course,
 function courseProgress(i){let v=saved.lastByCourse?.[i]||(saved.last?.course===i?saved.last:null);return v&&v.course===i&&Number.isInteger(v.number)&&data[i].cards[v.number-1]&&typeof v.card==='boolean'?v:null}
 function showResume(){let v=saved.last,own=courseProgress(course);$('#resume').hidden=!v;$('#resume').textContent=v?'继续上次 · '+(v.course?'物权':'劳动')+' '+v.number+'号':'';$('#resumeCourse').hidden=!own;$('#resumeCourse').textContent=own?'继续本课 · '+own.number+'号':'继续本课'}
 function jumpTo(number){clearTimeout(searchTimer);let a=data[course].cards[number-1];if(!Number.isInteger(number)||!a){$('#memorymsg').textContent='请输入本课程有效卡片号（1–'+data[course].cards.length+'）';return}
-chap.value=lev.value=q.value='';favoritesOnly=false;wrongOnly=false;$('#wrongTag').setAttribute('aria-pressed','false');$('#favorites').setAttribute('aria-pressed','false');$('#favorites').textContent='☆ 收藏';random=false;items=[...data[course].cards];pos=number-1;open=false;draw();persist(a);showResume();requestAnimationFrame(()=>{let el=document.querySelector('[data-number="'+number+'"]');if(!el)return;let lastY;const align=()=>{if(!el.isConnected)return;let bottom=Math.max(0,document.querySelector('header').getBoundingClientRect().bottom);scrollTo(0,scrollY+el.getBoundingClientRect().top-bottom-12);lastY=scrollY};align();setTimeout(()=>{if(lastY!==undefined&&Math.abs(scrollY-lastY)<3)align()},200)});$('#memorymsg').textContent='已跳转至 '+number+' 号'}
+chap.value=lev.value=q.value='';favoritesOnly=false;wrongOnly=false;$('#wrongTag').setAttribute('aria-pressed','false');$('#favorites').setAttribute('aria-pressed','false');$('#favorites').textContent='☆ 收藏';random=false;items=[...data[course].cards];pos=number-1;open=false;draw();persist(a);showResume();{let el=document.querySelector('[data-number="'+number+'"]');if(el){let lastY;const align=()=>{if(!el.isConnected)return;let bottom=Math.max(0,document.querySelector('header').getBoundingClientRect().bottom);scrollTo(0,scrollY+el.getBoundingClientRect().top-bottom-12);lastY=scrollY};align();requestAnimationFrame(()=>{if(lastY!==undefined&&Math.abs(scrollY-lastY)<3)align()});setTimeout(()=>{if(lastY!==undefined&&Math.abs(scrollY-lastY)<3)align()},200)}};$('#memorymsg').textContent='已跳转至 '+number+' 号'}
 
 function init(i){
 clearTimeout(saveTimer);readingScrollArmed=false;course=i;document.querySelectorAll('nav button').forEach((b,k)=>{b.classList.toggle('on',i===k);b.onclick=()=>init(k)})
@@ -282,7 +282,7 @@ function move(d){if(pos+d>=items.length){filter();if(items.length){persist(items
 function flip(force=false,restoreFocus=false){if(!card||!items.length||(!force&&String(getSelection())))return;open=!open;draw();if(!open)scrollTo(0,0);if(restoreFocus)$('#flip').focus({preventScroll:true})}
 $('#filterToggle').onclick=()=>{let v=$('#filters').classList.toggle('expanded');$('#filterToggle').setAttribute('aria-expanded',v);$('#filterToggle').textContent=v?'收起':'筛选'}
 $('#mode').onclick=()=>{
- let active=card?items[pos]:items.find(x=>{let el=list.querySelector('[data-number="'+(x.scene[3]+1)+'"]');return el&&el.getBoundingClientRect().bottom>Math.max(0,document.querySelector('header').getBoundingClientRect().bottom)+1})||items[pos];
+ let active=card?items[pos]:items.find(x=>{let el=list.querySelector('[data-number="'+(x.scene[3]+1)+'"]');return el&&el.getBoundingClientRect().bottom>Math.max(0,document.querySelector('header').getBoundingClientRect().bottom)+24})||items[pos];
  let number=active?.scene[3]+1;clearTimeout(saveTimer);readingScrollArmed=false;card=!card;filter();
  if(!items.length)return;
  let selected=items.findIndex(x=>x.scene[3]+1===number);if(selected>=0)pos=selected;open=false;draw();persist(items[pos]);showResume();
@@ -332,7 +332,7 @@ function armReadingScroll(){readingScrollArmed=true}
 addEventListener('wheel',armReadingScroll,{passive:true});addEventListener('touchmove',armReadingScroll,{passive:true});
 addEventListener('keydown',e=>{if(['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(e.key)&&!e.target.matches('input,textarea,select'))armReadingScroll()});
 addEventListener('pointerdown',e=>{if(e.clientX>=document.documentElement.clientWidth-20)armReadingScroll()});
-onscroll=()=>{updateTopButton();if(!readingScrollArmed)return;clearTimeout(saveTimer);saveTimer=setTimeout(()=>{let a=card?items[pos]:items.find(x=>{let el=document.querySelector('[data-number="'+(x.scene[3]+1)+'"]');return el&&el.getBoundingClientRect().bottom>Math.max(0,document.querySelector('header').getBoundingClientRect().bottom)+1});if(a){persist(a);showResume()}},350)};$('#top').onclick=()=>{armReadingScroll();scrollTo(0,0)}
+onscroll=()=>{updateTopButton();if(!readingScrollArmed)return;clearTimeout(saveTimer);saveTimer=setTimeout(()=>{let a=card?items[pos]:items.find(x=>{let el=document.querySelector('[data-number="'+(x.scene[3]+1)+'"]');return el&&el.getBoundingClientRect().bottom>Math.max(0,document.querySelector('header').getBoundingClientRect().bottom)+24});if(a){persist(a);showResume()}},350)};$('#top').onclick=()=>{armReadingScroll();scrollTo(0,0)}
 const quizStats=()=>saved.quizStats&&typeof saved.quizStats==='object'?saved.quizStats:{};
 function recordAttempt(id,correct){
  syncStored();let stats=quizStats(),old=stats[id]||{wrong:0,streak:0,lastWrong:null};
