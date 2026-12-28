@@ -335,7 +335,17 @@ q.addEventListener('compositionstart',()=>{searchComposing=true;clearTimeout(sea
 q.addEventListener('compositionend',()=>{searchComposing=false;scheduleSearch()});
 q.addEventListener('input',e=>{if(!searchComposing&&!e.isComposing)scheduleSearch()});
 q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!searchComposing&&!e.isComposing){e.preventDefault();filter()}});
-$('#prev').onclick=()=>move(-1);$('#next').onclick=()=>move(1);list.onclick=(e)=>{let share=e.target.closest('[data-share]');if(share){copyCardLink(share);return}let b=e.target.closest('[data-favorite]');if(b){syncStored();let id=course+'-'+b.dataset.favorite;favorites.has(id)?favorites.delete(id):favorites.add(id);saved.favorites=[...favorites];if(!storage.write(saved))$('#memorymsg').textContent='浏览器未允许保存收藏';updateStudyCounts();if(favoritesOnly)filter();else {b.textContent=favorites.has(id)?'★ 已收藏':'☆ 收藏';b.setAttribute('aria-pressed',favorites.has(id))}return}if(e.target.closest('.quiz'))return;let explicit=!!e.target.closest('[data-card-flip]');flip(explicit,explicit&&e.detail===0)};$('#flip').onclick=()=>flip(true)
+function refreshAfterFavoriteRemoval(number){
+ let index=items.findIndex(a=>a.scene[3]+1===number),neighbor=items[index+1]||items[index-1],old=list.querySelector('[data-number="'+number+'"]'),top=old?.getBoundingClientRect().top;
+ filter(false);
+ if(!items.length)return;
+ let next=neighbor?items.findIndex(a=>a.scene[3]===neighbor.scene[3]):-1;
+ if(next>=0)pos=next;
+ if(card){draw();persist(items[pos]);showResume();scrollTo(0,0);return}
+ let target=list.querySelector('[data-number="'+(items[pos].scene[3]+1)+'"]');
+ if(target&&Number.isFinite(top)){let headerBottom=Math.max(0,document.querySelector('header').getBoundingClientRect().bottom);scrollTo(0,scrollY+target.getBoundingClientRect().top-Math.max(top,headerBottom+12))}
+}
+$('#prev').onclick=()=>move(-1);$('#next').onclick=()=>move(1);list.onclick=(e)=>{let share=e.target.closest('[data-share]');if(share){copyCardLink(share);return}let b=e.target.closest('[data-favorite]');if(b){syncStored();let id=course+'-'+b.dataset.favorite;favorites.has(id)?favorites.delete(id):favorites.add(id);saved.favorites=[...favorites];if(!storage.write(saved))$('#memorymsg').textContent='浏览器未允许保存收藏';updateStudyCounts();if(favoritesOnly)refreshAfterFavoriteRemoval(Number(b.dataset.favorite));else {b.textContent=favorites.has(id)?'★ 已收藏':'☆ 收藏';b.setAttribute('aria-pressed',favorites.has(id))}return}if(e.target.closest('.quiz'))return;let explicit=!!e.target.closest('[data-card-flip]');flip(explicit,explicit&&e.detail===0)};$('#flip').onclick=()=>flip(true)
 async function copyCardLink(button){
  let number=Number(button.dataset.share),base=location.protocol.startsWith('http')?location.href:'https://yangzhiganlu1.github.io/law-study-comics/';
  let link=new URL(base);link.search='';link.hash='card='+course+'-'+number;
