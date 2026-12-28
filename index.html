@@ -411,14 +411,25 @@ function openPractice(){
  if(searchTimer!=null)filter(false);
  syncStored();pane.showModal();
  const options=[...new Set(data[course].cards.map(x=>x.c))].map(c=>makeOption(c,c,false)).join(''),draft=practiceDraft(course),lastResult=lastPracticeResult(course);
- body.innerHTML='<h2>独立刷题</h2><p class="hint">当前课程 · '+(course?'物权法':'劳动与社会保障法')+'。提交后显示答案与解析。</p>'+(draft?'<button id="continuePractice" class="primary">继续上次刷题 · '+(draft.at+1)+' / '+draft.ids.length+'</button><p class="hint">开始新练习会替换本课程未完成的刷题进度。</p>':'')+(lastResult?'<p><button id="viewLastResult">查看最近一次结果 · '+lastResult.answers.length+' 题</button></p>':'')+'<div class="study-controls"><label>练习范围<select id="practiceScope"><option value="all">全部题目</option><option value="filtered">当前筛选结果</option><option value="chapter">按章节</option><option value="wrong">我的错题</option><option value="favorites">我的收藏</option></select></label><label id="practiceChapterWrap" hidden>章节<select id="practiceChapter">'+options+'</select></label><label>知识点等级<select id="practiceLevel"><option value="">全部等级</option><option value="识记">识记</option><option value="熟悉">熟悉</option><option value="掌握">掌握</option></select></label><label>题数<select id="practiceCount"><option value="10">10 题</option><option value="20">20 题</option><option value="all">全部</option></select></label><label>顺序<select id="practiceOrder"><option value="random">乱序</option><option value="ordered">顺序</option></select></label></div><button class="primary" id="startPractice">开始练习</button><div id="practiceError" role="status"></div>';
+ body.innerHTML='<h2>独立刷题</h2><p class="hint">当前课程 · '+(course?'物权法':'劳动与社会保障法')+'。提交后显示答案与解析。</p>'+(draft?'<button id="continuePractice" class="primary">继续上次刷题 · '+(draft.at+1)+' / '+draft.ids.length+'</button><p class="hint">开始新练习会替换本课程未完成的刷题进度。</p>':'')+(lastResult?'<p><button id="viewLastResult">查看最近一次结果 · '+lastResult.answers.length+' 题</button></p>':'')+'<div class="study-controls"><label>练习范围<select id="practiceScope"><option value="all">全部题目</option><option value="filtered">当前筛选结果</option><option value="chapter">按章节</option><option value="wrong">我的错题</option><option value="favorites">我的收藏</option></select></label><label id="practiceChapterWrap" hidden>章节<select id="practiceChapter">'+options+'</select></label><label>知识点等级<select id="practiceLevel"><option value="">全部等级</option><option value="识记">识记</option><option value="熟悉">熟悉</option><option value="掌握">掌握</option></select></label><label>题数<select id="practiceCount"><option value="10">10 题</option><option value="20">20 题</option><option value="all">全部</option></select></label><label>顺序<select id="practiceOrder"><option value="random">乱序</option><option value="ordered">顺序</option></select></label></div><p id="practiceAvailability" class="hint" aria-live="polite"></p><button class="primary" id="startPractice">开始练习</button><div id="practiceError" role="status"></div>';
  if(favoritesOnly||wrongOnly||chap.value||lev.value||q.value.trim())$('#practiceScope').value='filtered';
  if(draft)$('#continuePractice').onclick=e=>{syncStored();let latest=practiceDraft(course);if(latest){runPractice(latest.ids,latest);if(e.detail===0)focusStudyHeading()}else $('#practiceError').textContent='这份进度已在其他标签页完成或替换，请重新设置。'};
  if(lastResult)$('#viewLastResult').onclick=e=>{syncStored();let latest=lastPracticeResult(course);if(latest){showPracticeResult(latest.answers.map(a=>({...a,correct:a.selected===numberedQuiz[a.id][2]})));if(e.detail===0)focusStudyHeading()}else $('#practiceError').textContent='最近结果已在其他标签页更改，请重新打开。'};
- $('#practiceScope').onchange=e=>$('#practiceChapterWrap').hidden=e.target.value!=='chapter';
+ const practiceIds=()=>{
+  const scope=$('#practiceScope').value,ch=$('#practiceChapter').value,level=$('#practiceLevel').value,filtered=new Set(items.map(idOf));
+  return data[course].cards.filter(a=>(!level||levels[a.l]===level)&&(scope==='all'||scope==='filtered'&&filtered.has(idOf(a))||scope==='wrong'&&wrongCards.has(idOf(a))||scope==='favorites'&&favorites.has(idOf(a))||scope==='chapter'&&a.c===ch)).map(idOf);
+ };
+ const updateAvailability=()=>{
+  $('#practiceChapterWrap').hidden=$('#practiceScope').value!=='chapter';
+  const available=practiceIds().length,count=$('#practiceCount').value,actual=count==='all'?available:Math.min(available,Number(count));
+  $('#practiceAvailability').textContent='符合条件 '+available+' 题，本次练习 '+actual+' 题。';
+  $('#practiceError').textContent='';
+ };
+ for(const id of ['practiceScope','practiceChapter','practiceLevel','practiceCount'])$('#'+id).addEventListener('change',updateAvailability);
+ updateAvailability();
  $('#startPractice').onclick=e=>{
-  syncStored();const scope=$('#practiceScope').value,ch=$('#practiceChapter').value,level=$('#practiceLevel').value,count=$('#practiceCount').value,order=$('#practiceOrder').value;
-  let ids=data[course].cards.filter(a=>(!level||levels[a.l]===level)&&(scope==='all'||scope==='filtered'&&items.some(item=>idOf(item)===idOf(a))||scope==='wrong'&&wrongCards.has(idOf(a))||scope==='favorites'&&favorites.has(idOf(a))||scope==='chapter'&&a.c===ch)).map(a=>idOf(a));
+  syncStored();const scope=$('#practiceScope').value,count=$('#practiceCount').value,order=$('#practiceOrder').value;
+  let ids=practiceIds();updateAvailability();
   if(!ids.length){$('#practiceError').textContent=scope==='wrong'?'当前课程和等级下暂无错题。':scope==='favorites'?'当前课程和等级下暂无收藏题目。':'当前范围和等级下没有题目。';return}
   syncStored();if(practiceDraft(course)&&!confirm('开始新练习会替换本课程未完成的刷题进度，确定继续吗？'))return;
   if(order==='random')for(let i=ids.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
@@ -506,6 +517,7 @@ document.querySelector('#importFile').onchange=async e=>{
 addEventListener('storage',e=>{
  if(e.key!==key)return;if(storageDirty){if(e.newValue!==storageBaseline)storageWarning(true);return}let scoped=set=>new Set([...set].filter(id=>id.startsWith(course+'-'))),previous=favoritesOnly?scoped(favorites):wrongOnly?scoped(wrongCards):null;if(!syncStored())return;
  showResume();updateStudyCounts();
+ if(pane.open&&$('#practiceScope'))$('#practiceScope').dispatchEvent(new Event('change'));
  document.querySelectorAll('[data-favorite]').forEach(b=>{let id=course+'-'+b.dataset.favorite,isFavorite=favorites.has(id);b.textContent=isFavorite?'★ 已收藏':'☆ 收藏';b.setAttribute('aria-pressed',isFavorite)});
  document.querySelectorAll('.quiz[data-quiz-number]').forEach(box=>{let status=box.querySelector('.wrong-status');if(status)status.innerHTML=wrongSummary(course+'-'+box.dataset.quizNumber)});
  let current=favoritesOnly?scoped(favorites):wrongOnly?scoped(wrongCards):null;
