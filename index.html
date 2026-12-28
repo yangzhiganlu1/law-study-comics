@@ -337,7 +337,8 @@ q.addEventListener('input',e=>{if(!searchComposing&&!e.isComposing)scheduleSearc
 q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!searchComposing&&!e.isComposing){e.preventDefault();filter()}});
 function refreshAfterFilteredRemoval(number){
  let index=items.findIndex(a=>a.scene[3]+1===number),neighbor=items[index+1]||items[index-1],old=list.querySelector('[data-number="'+number+'"]'),top=old?.getBoundingClientRect().top;
- filter(false);
+ if(searchTimer!=null)filter(false);
+ else{items=items.filter(a=>a.scene[3]+1!==number);pos=0;open=false;draw()}
  if(!items.length)return;
  let next=neighbor?items.findIndex(a=>a.scene[3]===neighbor.scene[3]):-1;
  if(next>=0)pos=next;
