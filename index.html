@@ -65,12 +65,12 @@ const ratings=[{'第一章':2,'第三章':3,'第五章':3,'第六章':3,'第七�
 chap.innerHTML='<option value="">全部章节</option>'+[...new Set(data[i].cards.map(a=>a.c))].map(c=>'<option value="'+esc(c)+'">'+esc(c)+' '+('★'.repeat(ratings[i][c.slice(0,c.indexOf('章')+1)]||1))+'</option>').join('')
 lev.value=q.value='';filter();showResume()}
 let searchTimer,searchComposing=false;
-function filter(){
+function filter(shouldScroll=true){
 if(!$('#refreshFiltered').hidden){$('#refreshFiltered').hidden=true;$('#memorymsg').textContent=''}
-clearTimeout(searchTimer);
+clearTimeout(searchTimer);searchTimer=null;
 items=data[course].cards.filter(a=>(!favoritesOnly||favorites.has(idOf(a)))&&(!wrongOnly||wrongCards.has(idOf(a)))&&(!chap.value||a.c===chap.value)&&(!lev.value||levels[a.l]===lev.value)&&[a.t,a.s,...a.scene,...a.p].join('').replace(/【【|】】/g,'').includes(q.value.trim()))
 if(card&&random)for(let i=items.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[items[i],items[j]]=[items[j],items[i]]}
-pos=0;open=false;draw();scrollTo(0,0)}
+pos=0;open=false;draw();if(shouldScroll)scrollTo(0,0)}
 let comic=readPreferences().comic!==false
 function stage(code,n){
 const w='#fffefa',g='#8dd6b1',y='#ffcb69',r='#ff8272',b='#94ceee',ink='#373439'
@@ -408,6 +408,7 @@ function validPracticeResult(k,v){return ['0','1'].includes(String(k))&&v&&typeo
 function lastPracticeResult(i){let v=saved.practiceResults?.[i];return validPracticeResult(String(i),v)?v:null}
 function completePractice(answers){syncStored();if(!saved.practiceDrafts||typeof saved.practiceDrafts!=='object'||Array.isArray(saved.practiceDrafts))saved.practiceDrafts={};delete saved.practiceDrafts[course];if(!saved.practiceResults||typeof saved.practiceResults!=='object'||Array.isArray(saved.practiceResults))saved.practiceResults={};saved.practiceResults[course]={completedAt:new Date().toISOString(),answers:answers.map(a=>({id:a.id,selected:a.selected}))};if(!storage.write(saved))$('#memorymsg').textContent='浏览器未允许保存刷题结果'}
 function openPractice(){
+ if(searchTimer!=null)filter(false);
  syncStored();pane.showModal();
  const options=[...new Set(data[course].cards.map(x=>x.c))].map(c=>makeOption(c,c,false)).join(''),draft=practiceDraft(course),lastResult=lastPracticeResult(course);
  body.innerHTML='<h2>独立刷题</h2><p class="hint">当前课程 · '+(course?'物权法':'劳动与社会保障法')+'。提交后显示答案与解析。</p>'+(draft?'<button id="continuePractice" class="primary">继续上次刷题 · '+(draft.at+1)+' / '+draft.ids.length+'</button><p class="hint">开始新练习会替换本课程未完成的刷题进度。</p>':'')+(lastResult?'<p><button id="viewLastResult">查看最近一次结果 · '+lastResult.answers.length+' 题</button></p>':'')+'<div class="study-controls"><label>练习范围<select id="practiceScope"><option value="all">全部题目</option><option value="filtered">当前筛选结果</option><option value="chapter">按章节</option><option value="wrong">我的错题</option><option value="favorites">我的收藏</option></select></label><label id="practiceChapterWrap" hidden>章节<select id="practiceChapter">'+options+'</select></label><label>知识点等级<select id="practiceLevel"><option value="">全部等级</option><option value="识记">识记</option><option value="熟悉">熟悉</option><option value="掌握">掌握</option></select></label><label>题数<select id="practiceCount"><option value="10">10 题</option><option value="20">20 题</option><option value="all">全部</option></select></label><label>顺序<select id="practiceOrder"><option value="random">乱序</option><option value="ordered">顺序</option></select></label></div><button class="primary" id="startPractice">开始练习</button><div id="practiceError" role="status"></div>';
