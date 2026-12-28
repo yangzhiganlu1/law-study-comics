@@ -517,6 +517,21 @@ $('#refreshFiltered').onclick=()=>{filter();$('#memorymsg').textContent='列表�
 
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 
+let keyboardFocusNavigation=false;
+document.addEventListener('keydown',e=>{if(e.key==='Tab'||e.key.startsWith('Arrow'))keyboardFocusNavigation=true},true);
+document.addEventListener('pointerdown',()=>{keyboardFocusNavigation=false},true);
+document.addEventListener('focusin',e=>{
+ const target=e.target;if(!keyboardFocusNavigation||!document.querySelector('main').contains(target)||target.closest('header,footer')||document.querySelector('#studyDialog').open)return;
+ const adjust=(passes)=>{
+  if(document.activeElement!==target)return;
+  const top=Math.max(0,document.querySelector('header').getBoundingClientRect().bottom)+8,footer=document.querySelector('footer'),bottom=(footer.hidden?innerHeight:footer.getBoundingClientRect().top)-8;
+  if(bottom<=top)return;
+  const rect=target.getBoundingClientRect();
+  const delta=rect.height>bottom-top||rect.top<top?rect.top-top:rect.bottom>bottom?rect.bottom-bottom:0;
+  if(delta){scrollBy(0,delta);if(passes>0)requestAnimationFrame(()=>adjust(passes-1))}
+ };
+ requestAnimationFrame(()=>adjust(2))
+});
 const toolbar=document.querySelector('header .bar'),filterPanel=document.querySelector('#filters');
 function placeFilters(){if(innerWidth>=1100)toolbar.insertBefore(filterPanel,document.querySelector('#quizToggle'));else document.querySelector('header').appendChild(filterPanel)}
 placeFilters();addEventListener('resize',placeFilters);
