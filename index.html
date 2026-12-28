@@ -506,7 +506,14 @@ addEventListener('storage',e=>{
  }
 });
 $('#refreshFiltered').onclick=()=>{filter();$('#memorymsg').textContent='列表已更新'};
-{const notice=document.querySelector('#cacheNotice'),navigation=performance.getEntriesByType?.('navigation')?.[0];const cached=navigation?.serverTiming?.some(x=>x.name==='law-cached');let dismissed=false;const show=()=>{if(!dismissed)notice.hidden=false};if(cached||!navigator.onLine)show();document.querySelector('#cacheReload').onclick=()=>location.reload();document.querySelector('#cacheClose').onclick=()=>{dismissed=true;notice.hidden=true};try{if(navigator.serviceWorker?.controller&&typeof MessageChannel==='function'){const channel=new MessageChannel();channel.port1.onmessage=e=>{if(e.data?.cached)show();channel.port1.close()};navigator.serviceWorker.controller.postMessage('law-cache-status-v1',[channel.port2])}}catch{}}
+{const notice=document.querySelector('#cacheNotice'),message=notice.querySelector('span'),navigation=performance.getEntriesByType?.('navigation')?.[0];const cached=navigation?.serverTiming?.some(x=>x.name==='law-cached');let dismissed=false;
+ const show=()=>{if(dismissed)return;message.textContent=navigator.onLine?'当前显示缓存版本，内容可能不是最新。可以尝试刷新。':'设备当前离线，本页仍可使用；法规链接通常需要联网。';notice.hidden=false};
+ if(cached||!navigator.onLine)show();
+ addEventListener('offline',()=>{dismissed=false;show()});
+ addEventListener('online',()=>{if(!notice.hidden)message.textContent='设备已联网，可以尝试刷新获取最新内容。'});
+ document.querySelector('#cacheReload').onclick=()=>location.reload();document.querySelector('#cacheClose').onclick=()=>{dismissed=true;notice.hidden=true};
+ try{if(navigator.serviceWorker?.controller&&typeof MessageChannel==='function'){const channel=new MessageChannel();channel.port1.onmessage=e=>{if(e.data?.cached)show();channel.port1.close()};navigator.serviceWorker.controller.postMessage('law-cache-status-v1',[channel.port2])}}catch{}
+}
 
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 
