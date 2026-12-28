@@ -435,6 +435,7 @@ function openPractice(){
  syncStored();pane.showModal();
  const options=[...new Set(data[course].cards.map(x=>x.c))].map(c=>makeOption(c,chapterLabel(course,c),false)).join(''),draft=practiceDraft(course),lastResult=lastPracticeResult(course);
  body.innerHTML='<h2>独立刷题</h2><p class="hint">当前课程 · '+(course?'物权法':'劳动与社会保障法')+'。提交后显示答案与解析。</p>'+(draft?'<button id="continuePractice" class="primary">继续上次刷题 · '+(draft.at+1)+' / '+draft.ids.length+'</button><p class="hint">开始新练习会替换本课程未完成的刷题进度。</p>':'')+(lastResult?'<p><button id="viewLastResult">查看最近一次结果 · '+lastResult.answers.length+' 题</button></p>':'')+'<div class="study-controls"><label>练习范围<select id="practiceScope"><option value="all">全部题目</option><option value="filtered">当前筛选结果</option><option value="chapter">按章节</option><option value="wrong">我的错题</option><option value="favorites">我的收藏</option></select></label><label id="practiceChapterWrap" hidden>章节<select id="practiceChapter">'+options+'</select></label><label>知识点等级<select id="practiceLevel"><option value="">全部等级</option><option value="识记">识记</option><option value="熟悉">熟悉</option><option value="掌握">掌握</option></select></label><label>题数<select id="practiceCount"><option value="10">10 题</option><option value="20">20 题</option><option value="all">全部</option></select></label><label>顺序<select id="practiceOrder"><option value="random">乱序</option><option value="ordered">顺序</option></select></label></div><p id="practiceAvailability" class="hint" aria-live="polite"></p><button class="primary" id="startPractice">开始练习</button><div id="practiceError" role="status"></div>';
+ pane.scrollTop=0;
  if(favoritesOnly||wrongOnly||chap.value||lev.value||q.value.trim())$('#practiceScope').value='filtered';
  if(draft)$('#continuePractice').onclick=e=>{syncStored();let latest=practiceDraft(course);if(latest){runPractice(latest.ids,latest);if(e.detail===0)focusStudyHeading()}else $('#practiceError').textContent='这份进度已在其他标签页完成或替换，请重新设置。'};
  if(lastResult)$('#viewLastResult').onclick=e=>{syncStored();let latest=lastPracticeResult(course);if(latest){showPracticeResult(latest.answers.map(a=>({...a,correct:a.selected===numberedQuiz[a.id][2]})));if(e.detail===0)focusStudyHeading()}else $('#practiceError').textContent='最近结果已在其他标签页更改，请重新打开。'};
@@ -463,6 +464,7 @@ function showPracticeResult(answers){
  let wrong=answers.filter(x=>!x.correct).map(x=>x.id),right=answers.length-wrong.length;
    let review=answers.filter(x=>!x.correct).map(x=>{let no=Number(x.id.split('-')[1]),q=numberedQuiz[x.id],a=data[course].cards[no-1];return '<article class="practice-review-item"><h3>卡片 '+no+' 号 · '+esc(a.t)+'</h3><p>'+esc(q[0])+'</p><p class="incorrect">你的答案：'+String.fromCharCode(65+x.selected)+'．'+esc(q[1][x.selected])+'</p><p class="correct">正确答案：'+String.fromCharCode(65+q[2])+'．'+esc(q[1][q[2]])+'</p><p>解析：'+esc(q[3])+'</p>'+questionReferences(x.id)+'<details><summary>查看知识点正文</summary><div class="review-notes">'+a.p.map(text=>'<p>'+formatNotes(text)+'</p>').join('')+'</div></details><button type="button" data-review-jump="'+no+'">前往知识点 '+no+' 号</button></article>'}).join('');
    body.innerHTML='<h2>练习完成</h2><p>答对 <strong>'+right+'</strong> / '+answers.length+' 题，正确率 '+Math.round(right/answers.length*100)+'%。</p><p>错题已自动收录。结果按当前题库显示，答对已有错题时会记录连续答对次数。</p><div class="practice-actions"><button id="retryWrong"'+(wrong.length?'':' disabled')+'>重做本轮错题（'+wrong.length+'）</button><button id="practiceAgain">重新设置</button></div><div class="practice-review"><h3>本轮错题复盘（'+wrong.length+'）</h3>'+(review||'<p>本轮没有错题。</p>')+'</div>';
+   pane.scrollTop=0;
    $('#retryWrong').onclick=e=>{syncStored();if(practiceDraft(course)&&!confirm('重做错题会替换本课程未完成的刷题进度，确定继续吗？'))return;runPractice(wrong);if(e.detail===0)focusStudyHeading()};$('#practiceAgain').onclick=e=>{pane.close();openPractice();if(e.detail===0)focusStudyHeading()};body.querySelectorAll('[data-review-jump]').forEach(b=>b.onclick=()=>{let number=Number(b.dataset.reviewJump);pane.close();card=false;jumpTo(number)});}
 function runPractice(ids,restored=null){
  let at=restored?.at||0,answers=restored?restored.answers.map(x=>({...x,correct:x.selected===numberedQuiz[x.id][2]})):[],selected=restored?.selected??null;
@@ -470,6 +472,7 @@ function runPractice(ids,restored=null){
  function currentPractice(){
   syncStored();if(JSON.stringify(saved.practiceDrafts?.[course]??null)===expectedDraft)return true;
   body.innerHTML='<h2>刷题进度已更新</h2><p role="status">同一课程的刷题进度已在其他标签页更改。为避免覆盖新进度，请重新进入刷题。</p><button id="reopenPractice" class="primary">返回刷题设置</button>';
+  pane.scrollTop=0;
   $('#reopenPractice').onclick=()=>{pane.close();openPractice()};return false
  }
  function save(){if(!currentPractice())return false;let draft={ids,at,answers,selected,sessionId:practiceSession};savePractice(draft);expectedDraft=JSON.stringify(draft);return true}
@@ -478,6 +481,7 @@ function runPractice(ids,restored=null){
   if(at>=ids.length){completePractice(answers);showPracticeResult(answers);return}
   if(!save())return;let id=ids[at],q=numberedQuiz[id],cardNo=Number(id.split('-')[1]),submitted=answers.length>at;
   body.innerHTML='<h2>独立刷题 <small>'+(at+1)+' / '+ids.length+'</small></h2><p class="hint">卡片 '+cardNo+' 号 · '+esc(data[course].cards[cardNo-1].t)+'</p><div class="practice-question"><fieldset class="question-options"><legend>'+esc(q[0])+'</legend>'+q[1].map((x,i)=>'<label><input type="radio" name="practiceAnswer" value="'+i+'"'+(selected===i?' checked':'')+(submitted?' disabled':'')+'><span>'+String.fromCharCode(65+i)+'．'+esc(x)+'</span></label>').join('')+'</fieldset></div><button id="submitPractice" class="primary"'+(submitted?' disabled':'')+'>提交答案</button><div id="practiceFeedback" aria-live="polite" tabindex="-1"></div>';
+  pane.scrollTop=0;
   function feedback(correct){$('#practiceFeedback').innerHTML='<p class="'+(correct?'correct':'incorrect')+'">'+(correct?'回答正确':'回答错误')+' · 正确答案 '+String.fromCharCode(65+q[2])+'</p><p>'+esc(q[3])+'</p>'+questionReferences(id)+(wrongCards.has(id)?'<p>'+wrongSummary(id).replace(/<button[^>]*>.*?<\/button>/,'')+'</p>':'')+'<button class="primary" id="nextPractice">'+(at===ids.length-1?'查看结果':'下一题')+'</button>';
    $('#nextPractice').onclick=e=>{at++;selected=null;show();body.scrollTop=0;pane.scrollTop=0;if(e.detail===0)focusStudyHeading()}}
   body.querySelectorAll('input[name=practiceAnswer]').forEach(x=>x.onchange=()=>{selected=Number(x.value);save()});
@@ -498,7 +502,7 @@ const comparisonItems=[
  ['公示与公信','公示让外界识别权利状态，常见方式包括不动产登记和动产交付。公信涉及对公示外观的合理信赖保护。','信赖公示并非必然取得权利，仍需满足善意取得等具体条件。'],
  ['原始取得与继受取得','原始取得不以他人既存的同一物权转让为基础；继受取得通常基于他人既存权利移转或设定。','先确定取得原因，再结合继承、交付、登记及法律规定分析。']
 ];
-document.querySelector('#compare').onclick=()=>{pane.showModal();body.innerHTML='<h2>易混知识点对比</h2>'+comparisonItems.map(x=>'<article class="compare-card"><h3>'+esc(x[0])+'</h3><p>'+esc(x[1])+'</p><small>'+esc(x[2])+'</small></article>').join('')};
+document.querySelector('#compare').onclick=()=>{pane.showModal();body.innerHTML='<h2>易混知识点对比</h2>'+comparisonItems.map(x=>'<article class="compare-card"><h3>'+esc(x[0])+'</h3><p>'+esc(x[1])+'</p><small>'+esc(x[2])+'</small></article>').join('');pane.scrollTop=0};
 document.querySelector('#exportData').onclick=()=>{
  syncStored();saved.favorites=[...favorites];saved.wrongCards=[...wrongCards];
  let blob=new Blob([JSON.stringify({format:'law-study-backup',version:1,exportedAt:new Date().toISOString(),data:saved},null,2)],{type:'application/json'});
