@@ -428,8 +428,8 @@ function focusStudyHeading(){let h=body.querySelector('h2');if(h){h.tabIndex=-1;
 document.querySelector('#closeStudy').onclick=closeStudy;
 function makeOption(value,label,selected){return '<option value="'+esc(String(value))+'"'+(selected?' selected':'')+'>'+esc(label)+'</option>'}
 function validAnswerSnapshot(a){
- const hasPrompt=Object.prototype.hasOwnProperty.call(a,'promptAtAnswer'),hasChoice=Object.prototype.hasOwnProperty.call(a,'choiceAtAnswer');
- return hasPrompt===hasChoice&&(!hasPrompt||(typeof a.promptAtAnswer==='string'&&a.promptAtAnswer.length<=4000&&typeof a.choiceAtAnswer==='string'&&a.choiceAtAnswer.length<=4000));
+ const hasPrompt=Object.prototype.hasOwnProperty.call(a,'promptAtAnswer'),hasChoice=Object.prototype.hasOwnProperty.call(a,'choiceAtAnswer'),hasOptions=Object.prototype.hasOwnProperty.call(a,'optionsAtAnswer'),hasCorrect=Object.prototype.hasOwnProperty.call(a,'correctAtAnswer');
+ return hasPrompt===hasChoice&&(!hasPrompt||(typeof a.promptAtAnswer==='string'&&a.promptAtAnswer.length<=4000&&typeof a.choiceAtAnswer==='string'&&a.choiceAtAnswer.length<=4000))&&hasOptions===hasCorrect&&(!hasOptions||(hasPrompt&&Array.isArray(a.optionsAtAnswer)&&a.optionsAtAnswer.length===4&&a.optionsAtAnswer.every(x=>typeof x==='string'&&x.length<=4000)&&Number.isInteger(a.correctAtAnswer)&&a.correctAtAnswer>=0&&a.correctAtAnswer<4&&a.choiceAtAnswer===a.optionsAtAnswer[a.selected]));
 }
 function validPracticeDraft(k,v){
  if(!['0','1'].includes(String(k))||!v||!Array.isArray(v.ids)||!v.ids.length||v.ids.length>data[Number(k)].cards.length||new Set(v.ids).size!==v.ids.length||!v.ids.every(id=>typeof id==='string'&&id.startsWith(k+'-')&&validRecordId(id))||!Number.isInteger(v.at)||v.at<0||v.at>=v.ids.length||!Array.isArray(v.answers)||![v.at,v.at+1].includes(v.answers.length))return false;
@@ -440,7 +440,7 @@ function practiceDraft(i){let v=saved.practiceDrafts?.[i];return validPracticeDr
 function savePractice(draft){syncStored();if(!saved.practiceDrafts||typeof saved.practiceDrafts!=='object'||Array.isArray(saved.practiceDrafts))saved.practiceDrafts={};if(draft)saved.practiceDrafts[course]=draft;else delete saved.practiceDrafts[course];if(!storage.write(saved))$('#memorymsg').textContent='浏览器未允许保存刷题进度'}
 function validPracticeResult(k,v){return ['0','1'].includes(String(k))&&v&&typeof v==='object'&&typeof v.completedAt==='string'&&!Number.isNaN(Date.parse(v.completedAt))&&Array.isArray(v.answers)&&v.answers.length>0&&v.answers.length<=data[Number(k)].cards.length&&new Set(v.answers.map(a=>a?.id)).size===v.answers.length&&v.answers.every(a=>a&&typeof a.id==='string'&&a.id.startsWith(k+'-')&&validRecordId(a.id)&&Number.isInteger(a.selected)&&a.selected>=0&&a.selected<4&&validAnswerSnapshot(a))}
 function lastPracticeResult(i){let v=saved.practiceResults?.[i];return validPracticeResult(String(i),v)?v:null}
-function completePractice(answers){syncStored();if(!saved.practiceDrafts||typeof saved.practiceDrafts!=='object'||Array.isArray(saved.practiceDrafts))saved.practiceDrafts={};delete saved.practiceDrafts[course];if(!saved.practiceResults||typeof saved.practiceResults!=='object'||Array.isArray(saved.practiceResults))saved.practiceResults={};saved.practiceResults[course]={completedAt:new Date().toISOString(),answers:answers.map(a=>({id:a.id,selected:a.selected,...(typeof a.promptAtAnswer==='string'&&typeof a.choiceAtAnswer==='string'?{promptAtAnswer:a.promptAtAnswer,choiceAtAnswer:a.choiceAtAnswer}:{})}))};if(!storage.write(saved))$('#memorymsg').textContent='浏览器未允许保存刷题结果'}
+function completePractice(answers){syncStored();if(!saved.practiceDrafts||typeof saved.practiceDrafts!=='object'||Array.isArray(saved.practiceDrafts))saved.practiceDrafts={};delete saved.practiceDrafts[course];if(!saved.practiceResults||typeof saved.practiceResults!=='object'||Array.isArray(saved.practiceResults))saved.practiceResults={};saved.practiceResults[course]={completedAt:new Date().toISOString(),answers:answers.map(a=>({id:a.id,selected:a.selected,...(typeof a.promptAtAnswer==='string'&&typeof a.choiceAtAnswer==='string'?{promptAtAnswer:a.promptAtAnswer,choiceAtAnswer:a.choiceAtAnswer}:{}),...(Array.isArray(a.optionsAtAnswer)&&Number.isInteger(a.correctAtAnswer)?{optionsAtAnswer:a.optionsAtAnswer,correctAtAnswer:a.correctAtAnswer}:{})}))};if(!storage.write(saved))$('#memorymsg').textContent='浏览器未允许保存刷题结果'}
 function openPractice(){
  if(searchTimer!=null)filter(false);
  syncStored();pane.showModal();
@@ -472,11 +472,24 @@ function openPractice(){
  };
 }
 function showPracticeResult(answers){
- let wrong=answers.filter(x=>!x.correct).map(x=>x.id),right=answers.length-wrong.length;
-   let review=answers.filter(x=>!x.correct).map(x=>{let no=Number(x.id.split('-')[1]),q=numberedQuiz[x.id],a=data[course].cards[no-1],changed=typeof x.promptAtAnswer==='string'&&(x.promptAtAnswer!==q[0]||x.choiceAtAnswer!==q[1][x.selected]),prompt=changed?'<p>作答时题目：'+esc(x.promptAtAnswer)+'</p><p>当前题目：'+esc(q[0])+'</p>':'<p>'+esc(q[0])+'</p>',note=changed?'<p class="hint">题目或选项已更新；以下保留作答时选项，成绩和正确答案按当前题库计算。</p>':'';return '<article class="practice-review-item"><h3>卡片 '+no+' 号 · '+esc(a.t)+'</h3>'+note+prompt+'<p class="incorrect">你的答案：'+String.fromCharCode(65+x.selected)+'．'+esc(x.choiceAtAnswer??q[1][x.selected])+'</p><p class="correct">正确答案：'+String.fromCharCode(65+q[2])+'．'+esc(q[1][q[2]])+'</p><p>解析：'+esc(q[3])+'</p>'+questionReferences(x.id)+'<details><summary>查看知识点正文</summary><div class="review-notes">'+a.p.map(text=>'<p>'+formatNotes(text)+'</p>').join('')+'</div></details><button type="button" data-review-jump="'+no+'">前往知识点 '+no+' 号</button></article>'}).join('');
-   body.innerHTML='<h2>练习完成</h2><p>答对 <strong>'+right+'</strong> / '+answers.length+' 题，正确率 '+Math.round(right/answers.length*100)+'%。</p><p>错题已自动收录。结果按当前题库显示，答对已有错题时会记录连续答对次数。</p><div class="practice-actions"><button id="retryWrong"'+(wrong.length?'':' disabled')+'>重做本轮错题（'+wrong.length+'）</button><button id="practiceAgain">重新设置</button></div><div class="practice-review"><h3>本轮错题复盘（'+wrong.length+'）</h3>'+(review||'<p>本轮没有错题。</p>')+'</div>';
-   pane.scrollTop=0;
-   $('#retryWrong').onclick=e=>{syncStored();if(practiceDraft(course)&&!confirm('重做错题会替换本课程未完成的刷题进度，确定继续吗？'))return;runPractice(wrong);if(e.detail===0)focusStudyHeading()};$('#practiceAgain').onclick=e=>{pane.close();openPractice();if(e.detail===0)focusStudyHeading()};body.querySelectorAll('[data-review-jump]').forEach(b=>b.onclick=()=>{let number=Number(b.dataset.reviewJump);pane.close();card=false;jumpTo(number)});}
+ const hasChanged=x=>{
+  let q=numberedQuiz[x.id];
+  if(typeof x.promptAtAnswer!=='string')return false;
+  return x.promptAtAnswer!==q[0]||x.choiceAtAnswer!==q[1][x.selected]||(Array.isArray(x.optionsAtAnswer)&&(x.correctAtAnswer!==q[2]||x.optionsAtAnswer.some((v,i)=>v!==q[1][i])));
+ };
+ let changed=answers.filter(hasChanged),graded=answers.filter(x=>!hasChanged(x)),wrong=graded.filter(x=>!x.correct).map(x=>x.id),right=graded.length-wrong.length,updated=changed.map(x=>x.id);
+ let review=answers.filter(x=>!x.correct||hasChanged(x)).map(x=>{
+  let no=Number(x.id.split('-')[1]),q=numberedQuiz[x.id],a=data[course].cards[no-1],isChanged=hasChanged(x),prompt=isChanged?'<p>作答时题目：'+esc(x.promptAtAnswer)+'</p><p>当前题目：'+esc(q[0])+'</p>':'<p>'+esc(q[0])+'</p>',note=isChanged?'<p class="hint">题目、选项或答案已更新，本题未计入成绩；请按当前题库重做。</p>':'';
+  return '<article class="practice-review-item"><h3>卡片 '+no+' 号 · '+esc(a.t)+'</h3>'+note+prompt+'<p class="'+(isChanged?'':'incorrect')+'">作答时选择：'+String.fromCharCode(65+x.selected)+'．'+esc(x.choiceAtAnswer??q[1][x.selected])+'</p><p class="correct">当前正确答案：'+String.fromCharCode(65+q[2])+'．'+esc(q[1][q[2]])+'</p><p>解析：'+esc(q[3])+'</p>'+questionReferences(x.id)+'<details><summary>查看知识点正文</summary><div class="review-notes">'+a.p.map(text=>'<p>'+formatNotes(text)+'</p>').join('')+'</div></details><button type="button" data-review-jump="'+no+'">前往知识点 '+no+' 号</button></article>';
+ }).join('');
+ let score=graded.length?'答对 <strong>'+right+'</strong> / '+graded.length+' 题，正确率 '+Math.round(right/graded.length*100)+'%。':'本次题目均已更新，请重做后查看成绩。';
+ let warning=changed.length?'<p class="hint">'+changed.length+' 题已更新，未计入成绩。</p>':'';
+ let legacy=answers.some(x=>!Array.isArray(x.optionsAtAnswer))?'<p class="hint">部分旧记录没有完整题目版本，可能无法识别所有更新。</p>':'';
+ body.innerHTML='<h2>练习完成</h2><p>'+score+'</p>'+warning+legacy+'<p>错题已自动收录；答对已有错题时会记录连续答对次数。</p><div class="practice-actions"><button id="retryWrong"'+(wrong.length?'':' disabled')+'>重做本轮错题（'+wrong.length+'）</button><button id="retryUpdated"'+(updated.length?'':' hidden')+'>重做已更新题目（'+updated.length+'）</button><button id="practiceAgain">重新设置</button></div><div class="practice-review"><h3>错题与待重做（'+(wrong.length+updated.length)+'）</h3>'+(review||'<p>本轮没有错题。</p>')+'</div>';
+ pane.scrollTop=0;
+ const retry=(ids,e)=>{syncStored();if(practiceDraft(course)&&!confirm('开始重做会替换本课程未完成的刷题进度，确定继续吗？'))return;runPractice(ids);if(e.detail===0)focusStudyHeading()};
+ $('#retryWrong').onclick=e=>retry(wrong,e);$('#retryUpdated').onclick=e=>retry(updated,e);$('#practiceAgain').onclick=e=>{pane.close();openPractice();if(e.detail===0)focusStudyHeading()};body.querySelectorAll('[data-review-jump]').forEach(b=>b.onclick=()=>{let number=Number(b.dataset.reviewJump);pane.close();card=false;jumpTo(number)});
+}
 function runPractice(ids,restored=null){
  let at=restored?.at||0,answers=restored?restored.answers.map(x=>({...x,correct:x.selected===numberedQuiz[x.id][2]})):[],selected=restored?.selected??null;
  syncStored();let expectedDraft=JSON.stringify(saved.practiceDrafts?.[course]??null),practiceSession=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
@@ -498,7 +511,7 @@ function runPractice(ids,restored=null){
   body.querySelectorAll('input[name=practiceAnswer]').forEach(x=>x.onchange=()=>{selected=Number(x.value);save()});
   if(submitted)feedback(answers[at].correct);
   $('#submitPractice').onclick=e=>{if(!currentPractice())return;if(selected===null){$('#practiceFeedback').textContent='请先选择一个选项。';return}
-   let correct=selected===q[2];recordAttempt(id,correct);answers.push({id,correct,selected,promptAtAnswer:q[0],choiceAtAnswer:q[1][selected]});save();body.querySelectorAll('input[name=practiceAnswer]').forEach(x=>x.disabled=true);$('#submitPractice').disabled=true;feedback(correct);if(e.detail===0)$('#practiceFeedback').focus()
+   let correct=selected===q[2];recordAttempt(id,correct);answers.push({id,correct,selected,promptAtAnswer:q[0],choiceAtAnswer:q[1][selected],optionsAtAnswer:[...q[1]],correctAtAnswer:q[2]});save();body.querySelectorAll('input[name=practiceAnswer]').forEach(x=>x.disabled=true);$('#submitPractice').disabled=true;feedback(correct);if(e.detail===0)$('#practiceFeedback').focus()
   }
  }
  show()
