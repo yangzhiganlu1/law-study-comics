@@ -1,9 +1,20 @@
-﻿const CACHE='law-study-offline-v3';
+﻿const CACHE='law-study-offline-v4';
 const root=new URL('./',self.registration.scope).href;
 const cachedClients=new Set();
 function markCached(response,id){if(id){if(cachedClients.size>=128)cachedClients.delete(cachedClients.values().next().value);cachedClients.add(id)}const h=new Headers(response.headers);h.append('Server-Timing','law-cached');return new Response(response.body,{status:response.status,statusText:response.statusText,headers:h})}
 self.addEventListener('message',event=>{if(event.data==='law-cache-status-v1'&&event.ports[0])event.ports[0].postMessage({cached:!!event.source&&cachedClients.has(event.source.id)})});
-self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll([root,new URL('index.html',root).href])).then(()=>self.skipWaiting())));
+async function isStudyPage(response){
+ if(!response.ok||!(response.headers.get('content-type')||'').toLowerCase().includes('text/html'))return false;
+ try{return (await response.clone().text()).includes('<meta name="law-study-app" content="v1">')}catch{return false}
+}
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+ const response=await fetch(root,{cache:'reload'});
+ if(!await isStudyPage(response))throw new Error('Invalid study page');
+ const cache=await caches.open(CACHE);
+ await cache.put(root,response.clone());
+ await cache.put(new URL('index.html',root).href,response.clone());
+ await self.skipWaiting();
+})()));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('law-study-offline-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
  if(event.request.method!=='GET'||event.request.mode!=='navigate'||!event.request.url.startsWith(root))return;
@@ -15,8 +26,8 @@ self.addEventListener('fetch',event=>{
    const timer=setTimeout(()=>controller.abort(),4000);
    let response;
    try{response=await fetch(event.request,{signal:controller.signal,cache:'no-store'});}finally{clearTimeout(timer)}
-   if(response.status>=500){const cached=await caches.match(root);if(cached)return markCached(cached,clientId);}
-   if(response.ok){try{const cache=await caches.open(CACHE);await cache.put(root,response.clone());}catch{}}
+   if(response.ok&&await isStudyPage(response)){try{const cache=await caches.open(CACHE);await cache.put(root,response.clone());}catch{}return response}
+   if(response.ok||response.status>=500){const cached=await caches.match(root);if(cached)return markCached(cached,clientId);}
    return response;
   }catch{
    const cached=await caches.match(root);if(cached)return markCached(cached,clientId);
