@@ -431,10 +431,14 @@ function validAnswerSnapshot(a){
  const hasPrompt=Object.prototype.hasOwnProperty.call(a,'promptAtAnswer'),hasChoice=Object.prototype.hasOwnProperty.call(a,'choiceAtAnswer'),hasOptions=Object.prototype.hasOwnProperty.call(a,'optionsAtAnswer'),hasCorrect=Object.prototype.hasOwnProperty.call(a,'correctAtAnswer');
  return hasPrompt===hasChoice&&(!hasPrompt||(typeof a.promptAtAnswer==='string'&&a.promptAtAnswer.length<=4000&&typeof a.choiceAtAnswer==='string'&&a.choiceAtAnswer.length<=4000))&&hasOptions===hasCorrect&&(!hasOptions||(hasPrompt&&Array.isArray(a.optionsAtAnswer)&&a.optionsAtAnswer.length===4&&a.optionsAtAnswer.every(x=>typeof x==='string'&&x.length<=4000)&&Number.isInteger(a.correctAtAnswer)&&a.correctAtAnswer>=0&&a.correctAtAnswer<4&&a.choiceAtAnswer===a.optionsAtAnswer[a.selected]));
 }
+function validQuestionVersion(v){return !!v&&typeof v==='object'&&!Array.isArray(v)&&typeof v.prompt==='string'&&v.prompt.length<=4000&&Array.isArray(v.options)&&v.options.length===4&&v.options.every(x=>typeof x==='string'&&x.length<=4000)&&Number.isInteger(v.correct)&&v.correct>=0&&v.correct<4}
+function questionVersion(q){return {prompt:q[0],options:[...q[1]],correct:q[2]}}
+function versionMatches(v,q){return validQuestionVersion(v)&&v.prompt===q[0]&&v.correct===q[2]&&v.options.every((x,i)=>x===q[1][i])}
+function answerChanged(x,q){return typeof x.promptAtAnswer==='string'&&(x.promptAtAnswer!==q[0]||x.choiceAtAnswer!==q[1][x.selected]||(Array.isArray(x.optionsAtAnswer)&&(x.correctAtAnswer!==q[2]||x.optionsAtAnswer.some((v,i)=>v!==q[1][i]))))}
 function validPracticeDraft(k,v){
  if(!['0','1'].includes(String(k))||!v||!Array.isArray(v.ids)||!v.ids.length||v.ids.length>data[Number(k)].cards.length||new Set(v.ids).size!==v.ids.length||!v.ids.every(id=>typeof id==='string'&&id.startsWith(k+'-')&&validRecordId(id))||!Number.isInteger(v.at)||v.at<0||v.at>=v.ids.length||!Array.isArray(v.answers)||![v.at,v.at+1].includes(v.answers.length))return false;
  if(!v.answers.every((a,i)=>a&&a.id===v.ids[i]&&Number.isInteger(a.selected)&&a.selected>=0&&a.selected<4&&typeof a.correct==='boolean'&&validAnswerSnapshot(a)))return false;
- return (v.selected===null||Number.isInteger(v.selected)&&v.selected>=0&&v.selected<4)&&(v.answers.length===v.at||v.selected===v.answers[v.at].selected);
+ return (v.questionVersion===undefined||validQuestionVersion(v.questionVersion))&&(v.selected===null||Number.isInteger(v.selected)&&v.selected>=0&&v.selected<4)&&(v.answers.length===v.at||v.selected===v.answers[v.at].selected);
 }
 function practiceDraft(i){let v=saved.practiceDrafts?.[i];return validPracticeDraft(String(i),v)?v:null}
 function savePractice(draft){syncStored();if(!saved.practiceDrafts||typeof saved.practiceDrafts!=='object'||Array.isArray(saved.practiceDrafts))saved.practiceDrafts={};if(draft)saved.practiceDrafts[course]=draft;else delete saved.practiceDrafts[course];if(!storage.write(saved))$('#memorymsg').textContent='浏览器未允许保存刷题进度'}
@@ -472,11 +476,7 @@ function openPractice(){
  };
 }
 function showPracticeResult(answers){
- const hasChanged=x=>{
-  let q=numberedQuiz[x.id];
-  if(typeof x.promptAtAnswer!=='string')return false;
-  return x.promptAtAnswer!==q[0]||x.choiceAtAnswer!==q[1][x.selected]||(Array.isArray(x.optionsAtAnswer)&&(x.correctAtAnswer!==q[2]||x.optionsAtAnswer.some((v,i)=>v!==q[1][i])));
- };
+ const hasChanged=x=>answerChanged(x,numberedQuiz[x.id]);
  let changed=answers.filter(hasChanged),graded=answers.filter(x=>!hasChanged(x)),wrong=graded.filter(x=>!x.correct).map(x=>x.id),right=graded.length-wrong.length,updated=changed.map(x=>x.id);
  let review=answers.filter(x=>!x.correct||hasChanged(x)).map(x=>{
   let no=Number(x.id.split('-')[1]),q=numberedQuiz[x.id],a=data[course].cards[no-1],isChanged=hasChanged(x),prompt=isChanged?'<p>作答时题目：'+esc(x.promptAtAnswer)+'</p><p>当前题目：'+esc(q[0])+'</p>':'<p>'+esc(q[0])+'</p>',note=isChanged?'<p class="hint">题目、选项或答案已更新，本题未计入成绩；请按当前题库重做。</p>':'';
@@ -491,7 +491,8 @@ function showPracticeResult(answers){
  $('#retryWrong').onclick=e=>retry(wrong,e);$('#retryUpdated').onclick=e=>retry(updated,e);$('#practiceAgain').onclick=e=>{pane.close();openPractice();if(e.detail===0)focusStudyHeading()};body.querySelectorAll('[data-review-jump]').forEach(b=>b.onclick=()=>{let number=Number(b.dataset.reviewJump);pane.close();card=false;jumpTo(number)});
 }
 function runPractice(ids,restored=null){
- let at=restored?.at||0,answers=restored?restored.answers.map(x=>({...x,correct:x.selected===numberedQuiz[x.id][2]})):[],selected=restored?.selected??null;
+ let at=restored?.at||0,answers=restored?restored.answers.map(x=>({...x,correct:x.selected===numberedQuiz[x.id][2]})):[],selected=restored?.selected??null,pendingNotice='';
+ if(restored&&answers.length===at&&selected!==null&&!versionMatches(restored.questionVersion,numberedQuiz[ids[at]])){selected=null;pendingNotice=restored.questionVersion?'题目已更新，请重新选择。':'旧进度未保存题目版本，请重新选择。'}
  syncStored();let expectedDraft=JSON.stringify(saved.practiceDrafts?.[course]??null),practiceSession=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
  function currentPractice(){
   syncStored();if(JSON.stringify(saved.practiceDrafts?.[course]??null)===expectedDraft)return true;
@@ -499,16 +500,24 @@ function runPractice(ids,restored=null){
   pane.scrollTop=0;
   $('#reopenPractice').onclick=()=>{pane.close();openPractice()};return false
  }
- function save(){if(!currentPractice())return false;let draft={ids,at,answers,selected,sessionId:practiceSession};savePractice(draft);expectedDraft=JSON.stringify(draft);return true}
+ function save(){if(!currentPractice())return false;let draft={ids,at,answers,selected,sessionId:practiceSession,questionVersion:questionVersion(numberedQuiz[ids[at]])};savePractice(draft);expectedDraft=JSON.stringify(draft);return true}
  function show(){
   if(!currentPractice())return;
   if(at>=ids.length){completePractice(answers);showPracticeResult(answers);return}
   if(!save())return;let id=ids[at],q=numberedQuiz[id],cardNo=Number(id.split('-')[1]),submitted=answers.length>at;
-  body.innerHTML='<h2>独立刷题 <small>'+(at+1)+' / '+ids.length+'</small></h2><p class="hint">卡片 '+cardNo+' 号 · '+esc(data[course].cards[cardNo-1].t)+'</p><div class="practice-question"><fieldset class="question-options"><legend>'+esc(q[0])+'</legend>'+q[1].map((x,i)=>'<label><input type="radio" name="practiceAnswer" value="'+i+'"'+(selected===i?' checked':'')+(submitted?' disabled':'')+'><span>'+String.fromCharCode(65+i)+'．'+esc(x)+'</span></label>').join('')+'</fieldset></div><button id="submitPractice" class="primary"'+(submitted?' disabled':'')+'>提交答案</button><div id="practiceFeedback" aria-live="polite" tabindex="-1"></div>';
+  if(submitted&&answerChanged(answers[at],q)){
+   let previous=answers[at];
+   body.innerHTML='<h2>题目已更新</h2><p role="status">卡片 '+cardNo+' 号的题目或答案已变化，旧作答暂不计分。</p><p>作答时题目：'+esc(previous.promptAtAnswer)+'</p><p>作答时选择：'+String.fromCharCode(65+previous.selected)+'．'+esc(previous.choiceAtAnswer)+'</p><p>当前题目：'+esc(q[0])+'</p><div class="practice-actions"><button class="primary" id="redoUpdated">按新题重做</button><button id="skipUpdated">稍后复盘</button></div>';
+   pane.scrollTop=0;
+   $('#redoUpdated').onclick=e=>{if(!currentPractice())return;answers.pop();selected=null;pendingNotice='';if(!save())return;show();if(e.detail===0)focusStudyHeading()};
+   $('#skipUpdated').onclick=e=>{if(!currentPractice())return;at++;selected=null;pendingNotice='';show();if(e.detail===0)focusStudyHeading()};
+   return;
+  }
+  body.innerHTML='<h2>独立刷题 <small>'+(at+1)+' / '+ids.length+'</small></h2><p class="hint">卡片 '+cardNo+' 号 · '+esc(data[course].cards[cardNo-1].t)+'</p>'+(pendingNotice?'<p class="hint" role="status">'+esc(pendingNotice)+'</p>':'')+'<div class="practice-question"><fieldset class="question-options"><legend>'+esc(q[0])+'</legend>'+q[1].map((x,i)=>'<label><input type="radio" name="practiceAnswer" value="'+i+'"'+(selected===i?' checked':'')+(submitted?' disabled':'')+'><span>'+String.fromCharCode(65+i)+'．'+esc(x)+'</span></label>').join('')+'</fieldset></div><button id="submitPractice" class="primary"'+(submitted?' disabled':'')+'>提交答案</button><div id="practiceFeedback" aria-live="polite" tabindex="-1"></div>';
   pane.scrollTop=0;
   function feedback(correct){$('#practiceFeedback').innerHTML='<p class="'+(correct?'correct':'incorrect')+'">'+(correct?'回答正确':'回答错误')+' · 正确答案 '+String.fromCharCode(65+q[2])+'</p><p>'+esc(q[3])+'</p>'+questionReferences(id)+(wrongCards.has(id)?'<p>'+wrongSummary(id).replace(/<button[^>]*>.*?<\/button>/,'')+'</p>':'')+'<button class="primary" id="nextPractice">'+(at===ids.length-1?'查看结果':'下一题')+'</button>';
-   $('#nextPractice').onclick=e=>{at++;selected=null;show();body.scrollTop=0;pane.scrollTop=0;if(e.detail===0)focusStudyHeading()}}
-  body.querySelectorAll('input[name=practiceAnswer]').forEach(x=>x.onchange=()=>{selected=Number(x.value);save()});
+   $('#nextPractice').onclick=e=>{at++;selected=null;pendingNotice='';show();body.scrollTop=0;pane.scrollTop=0;if(e.detail===0)focusStudyHeading()}}
+  body.querySelectorAll('input[name=practiceAnswer]').forEach(x=>x.onchange=()=>{selected=Number(x.value);pendingNotice='';save()});
   if(submitted)feedback(answers[at].correct);
   $('#submitPractice').onclick=e=>{if(!currentPractice())return;if(selected===null){$('#practiceFeedback').textContent='请先选择一个选项。';return}
    let correct=selected===q[2];recordAttempt(id,correct);answers.push({id,correct,selected,promptAtAnswer:q[0],choiceAtAnswer:q[1][selected],optionsAtAnswer:[...q[1]],correctAtAnswer:q[2]});save();body.querySelectorAll('input[name=practiceAnswer]').forEach(x=>x.disabled=true);$('#submitPractice').disabled=true;feedback(correct);if(e.detail===0)$('#practiceFeedback').focus()
