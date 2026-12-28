@@ -59,11 +59,12 @@ function showResume(){let v=saved.last,own=courseProgress(course);$('#resume').h
 function jumpTo(number,remember=true){let a=data[course].cards[number-1];if(!Number.isInteger(number)||!a){$('#memorymsg').textContent='请输入本课程有效卡片号（1–'+data[course].cards.length+'）';return}clearTimeout(searchTimer);searchTimer=null;
 chap.value=lev.value=q.value='';favoritesOnly=false;wrongOnly=false;$('#wrongTag').setAttribute('aria-pressed','false');$('#favorites').setAttribute('aria-pressed','false');$('#favorites').textContent='☆ 收藏';random=false;items=[...data[course].cards];pos=number-1;open=false;draw();if(remember){persist(a);showResume()}{let el=document.querySelector('[data-number="'+number+'"]');if(el){let lastY;const align=()=>{if(!el.isConnected)return;let bottom=Math.max(0,document.querySelector('header').getBoundingClientRect().bottom);scrollTo(0,scrollY+el.getBoundingClientRect().top-bottom-12);lastY=scrollY};align();requestAnimationFrame(()=>{if(lastY!==undefined&&Math.abs(scrollY-lastY)<3)align()});setTimeout(()=>{if(lastY!==undefined&&Math.abs(scrollY-lastY)<3)align()},200)}};$('#memorymsg').textContent='已跳转至 '+number+' 号'}
 
+const ratings=[{'第一章':2,'第三章':3,'第五章':3,'第六章':3,'第七章':3,'第八章':2,'第十章':2,'第十一章':3},{'第一章':1,'第二章':3,'第三章':3,'第四章':3,'第五章':3,'第六章':3,'第七章':3,'第八章':3}];
+function chapterLabel(i,c){return c+' '+'★'.repeat(ratings[i][c.slice(0,c.indexOf('章')+1)]||1)}
 function init(i){
 clearTimeout(saveTimer);readingScrollArmed=false;course=i;document.querySelectorAll('nav button').forEach((b,k)=>{b.classList.toggle('on',i===k);b.onclick=()=>{init(k);updateCardLink(items[0])}})
 $('#about').innerHTML=esc(data[i].about).replace(/(本课程的(?:重点|难点)有：[^\n]*)/g,'<mark>$1</mark>')
-const ratings=[{'第一章':2,'第三章':3,'第五章':3,'第六章':3,'第七章':3,'第八章':2,'第十章':2,'第十一章':3},{'第一章':1,'第二章':3,'第三章':3,'第四章':3,'第五章':3,'第六章':3,'第七章':3,'第八章':3}]
-chap.innerHTML='<option value="">全部章节</option>'+[...new Set(data[i].cards.map(a=>a.c))].map(c=>'<option value="'+esc(c)+'">'+esc(c)+' '+('★'.repeat(ratings[i][c.slice(0,c.indexOf('章')+1)]||1))+'</option>').join('')
+chap.innerHTML='<option value="">全部章节</option>'+[...new Set(data[i].cards.map(a=>a.c))].map(c=>'<option value="'+esc(c)+'">'+esc(chapterLabel(i,c))+'</option>').join('')
 lev.value=q.value='';filter();showResume()}
 let searchTimer,searchComposing=false;
 function filter(shouldScroll=true){
@@ -419,7 +420,7 @@ function completePractice(answers){syncStored();if(!saved.practiceDrafts||typeof
 function openPractice(){
  if(searchTimer!=null)filter(false);
  syncStored();pane.showModal();
- const options=[...new Set(data[course].cards.map(x=>x.c))].map(c=>makeOption(c,c,false)).join(''),draft=practiceDraft(course),lastResult=lastPracticeResult(course);
+ const options=[...new Set(data[course].cards.map(x=>x.c))].map(c=>makeOption(c,chapterLabel(course,c),false)).join(''),draft=practiceDraft(course),lastResult=lastPracticeResult(course);
  body.innerHTML='<h2>独立刷题</h2><p class="hint">当前课程 · '+(course?'物权法':'劳动与社会保障法')+'。提交后显示答案与解析。</p>'+(draft?'<button id="continuePractice" class="primary">继续上次刷题 · '+(draft.at+1)+' / '+draft.ids.length+'</button><p class="hint">开始新练习会替换本课程未完成的刷题进度。</p>':'')+(lastResult?'<p><button id="viewLastResult">查看最近一次结果 · '+lastResult.answers.length+' 题</button></p>':'')+'<div class="study-controls"><label>练习范围<select id="practiceScope"><option value="all">全部题目</option><option value="filtered">当前筛选结果</option><option value="chapter">按章节</option><option value="wrong">我的错题</option><option value="favorites">我的收藏</option></select></label><label id="practiceChapterWrap" hidden>章节<select id="practiceChapter">'+options+'</select></label><label>知识点等级<select id="practiceLevel"><option value="">全部等级</option><option value="识记">识记</option><option value="熟悉">熟悉</option><option value="掌握">掌握</option></select></label><label>题数<select id="practiceCount"><option value="10">10 题</option><option value="20">20 题</option><option value="all">全部</option></select></label><label>顺序<select id="practiceOrder"><option value="random">乱序</option><option value="ordered">顺序</option></select></label></div><p id="practiceAvailability" class="hint" aria-live="polite"></p><button class="primary" id="startPractice">开始练习</button><div id="practiceError" role="status"></div>';
  if(favoritesOnly||wrongOnly||chap.value||lev.value||q.value.trim())$('#practiceScope').value='filtered';
  if(draft)$('#continuePractice').onclick=e=>{syncStored();let latest=practiceDraft(course);if(latest){runPractice(latest.ids,latest);if(e.detail===0)focusStudyHeading()}else $('#practiceError').textContent='这份进度已在其他标签页完成或替换，请重新设置。'};
