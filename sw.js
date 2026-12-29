@@ -1,4 +1,4 @@
-﻿const CACHE='law-study-offline-v4';
+﻿const CACHE='law-study-offline-v5';
 const root=new URL('./',self.registration.scope).href;
 const cachedClients=new Set();
 function markCached(response,id){if(id){if(cachedClients.size>=128)cachedClients.delete(cachedClients.values().next().value);cachedClients.add(id)}const h=new Headers(response.headers);h.append('Server-Timing','law-cached');return new Response(response.body,{status:response.status,statusText:response.statusText,headers:h})}
@@ -24,9 +24,9 @@ self.addEventListener('fetch',event=>{
   try{
    const controller=new AbortController();
    const timer=setTimeout(()=>controller.abort(),4000);
-   let response;
-   try{response=await fetch(event.request,{signal:controller.signal,cache:'no-store'});}finally{clearTimeout(timer)}
-   if(response.ok&&await isStudyPage(response)){try{const cache=await caches.open(CACHE);await cache.put(root,response.clone());}catch{}return response}
+   let response,valid;
+   try{response=await fetch(event.request,{signal:controller.signal,cache:'no-store'});valid=await isStudyPage(response);}finally{clearTimeout(timer)}
+   if(response.ok&&valid){try{const cache=await caches.open(CACHE);await cache.put(root,response.clone());}catch{}return response}
    if(response.ok||response.status>=500){const cached=await caches.match(root);if(cached)return markCached(cached,clientId);}
    return response;
   }catch{
