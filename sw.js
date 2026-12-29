@@ -1,4 +1,4 @@
-﻿const CACHE='law-study-offline-v5';
+﻿const CACHE='law-study-offline-v6';
 const root=new URL('./',self.registration.scope).href;
 const cachedClients=new Set();
 function markCached(response,id){if(id){if(cachedClients.size>=128)cachedClients.delete(cachedClients.values().next().value);cachedClients.add(id)}const h=new Headers(response.headers);h.append('Server-Timing','law-cached');return new Response(response.body,{status:response.status,statusText:response.statusText,headers:h})}
@@ -27,11 +27,11 @@ self.addEventListener('fetch',event=>{
    let response,valid;
    try{response=await fetch(event.request,{signal:controller.signal,cache:'no-store'});valid=await isStudyPage(response);}finally{clearTimeout(timer)}
    if(response.ok&&valid){try{const cache=await caches.open(CACHE);await cache.put(root,response.clone());}catch{}return response}
-   if(response.ok||response.status>=500){const cached=await caches.match(root);if(cached)return markCached(cached,clientId);}
+   if(response.ok||response.status>=500){const cached=await caches.match(root);if(cached)return markCached(cached,clientId);if(response.ok)return new Response('页面内容不完整或无效，且没有可用缓存。请检查网络后重试。',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});}
    return response;
   }catch{
    const cached=await caches.match(root);if(cached)return markCached(cached,clientId);
-   return new Response('当前离线且尚无可用缓存，请联网后重试。',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
+   return new Response('暂时无法加载页面且没有可用缓存，请检查网络后重试。',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
   }
  })());
 });
