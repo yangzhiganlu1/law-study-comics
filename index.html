@@ -586,10 +586,11 @@ document.querySelector('#importFile').onchange=async e=>{
   if(d.practiceDrafts&&(typeof d.practiceDrafts!=='object'||Array.isArray(d.practiceDrafts)||Object.entries(d.practiceDrafts).some(([k,v])=>!validPracticeDraft(k,v))))throw Error('刷题进度不正确');
   if(d.practiceResults&&(typeof d.practiceResults!=='object'||Array.isArray(d.practiceResults)||Object.entries(d.practiceResults).some(([k,v])=>!validPracticeResult(k,v))))throw Error('刷题结果不正确');
   let candidate={favorites:[...new Set(d.favorites)],wrongCards:[...new Set(d.wrongCards)],quizStats:d.quizStats||{},lastByCourse:{...(d.lastByCourse||{})},practiceDrafts:{...(d.practiceDrafts||{})},practiceResults:{...(d.practiceResults||{})}};if(d.last){candidate.last=d.last;if(!candidate.lastByCourse[d.last.course])candidate.lastByCourse[d.last.course]=d.last;}
-  const merging=importMode==='merge';syncStored();
+  const merging=importMode==='merge';syncStored();const reviewedBaseline=storageBaseline;
   const summary='本机当前记录：\n'+backupSummary(saved)+'\n\n备份文件：\n'+backupSummary(candidate)+'\n\n';
   const policy=merging?'合并保留两边收藏和错题；同一题答错次数取较大值，本机已有的阅读、刷题进度和最近结果优先。':'覆盖会替换本浏览器当前的收藏、错题和进度。';
   if(!confirm(summary+policy+'\n\n确定继续吗？'))return;
+  if(localStorage.getItem(key)!==reviewedBaseline)throw Error('其他标签页的学习记录已变化，请重新选择备份并核对后再导入');
   if(merging){syncStored();candidate=mergeLearningRecords(saved,candidate)}
   if(!storage.write(candidate))throw Error('浏览器不允许保存记录');
   saved=candidate;favorites=new Set(saved.favorites);wrongCards=new Set(saved.wrongCards);showResume();filter();$('#memorymsg').textContent=merging?'学习记录已合并':'学习记录已导入';
