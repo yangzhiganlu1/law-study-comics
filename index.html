@@ -15,7 +15,7 @@
 <div id="cacheNotice" role="status" hidden><span>当前显示缓存版本，内容可能不是最新。网络恢复后可刷新。</span><button id="cacheReload" type="button">刷新页面</button><button id="cacheClose" type="button" aria-label="关闭缓存提示">关闭</button></div>
 <details><summary>课程概览与标记说明</summary><p><b>识记</b><b class=l1>熟悉 · 领会</b><b class=l2>掌握 · 应用类</b></p>章节星级为依据讲义首页重点、难点整理的复习建议，★★★优先复习，★★较重要，★基础了解；并非老师标注或考试分值。漫画为辅助理解的简化示例，答题请结合下方讲义。黄色标注精选复习词，未统计真题频次。文字来自扫描讲义，疑难处可按页码核对；标有“整理校正”的内容依据现行法规修订。原文合讲的考点共用解析。<p id=about></p></details>
 <section id="filters"><div class=row><select id=chapter aria-label=章节></select><select id=level aria-label=等级><option value="">全部等级</option><option>识记</option><option>熟悉</option><option>掌握</option></select></div>
-<div class=row><input id=q type=search placeholder="搜索标题或正文"><button id=reset>重置</button></div></section>
+<div class=row><input id=q type=search placeholder="搜索知识点或题目" aria-label="搜索知识点、题干、选项或解析"><button id=reset>重置</button></div></section>
 <div class="memory"><button id="practice" class="primary">独立刷题</button><button id="compare">易混对比</button><button id="exportData">导出记录</button><button id="importData">覆盖导入</button><button id="importMerge">合并备份</button><input id="importFile" type="file" accept=".json,application/json" hidden><button id="favorites" aria-pressed="false">☆ 收藏</button><button id="wrongTag" aria-pressed="false">错题</button><label>卡片号 <input id="jumpnum" type="number" inputmode="numeric" min="1" placeholder="编号"></label><button id="jump">跳转</button><button id="resume" hidden>继续上次</button><button id="resumeCourse" hidden>继续本课</button><span id="memorymsg" role="status"></span><button id="refreshFiltered" type="button" hidden>刷新当前列表</button></div><div id=count></div><div id=list></div><button id=top hidden>↑ 顶部</button>
 <footer hidden><button id=prev>上一张</button><button class=primary id=flip>翻开</button><button id=next>下一张</button><button id=order aria-label="当前顺序，点击切换到乱序">顺序</button></footer></main><dialog id="studyDialog"><div class="study-bar"><span>法学复习</span><button id="closeStudy" aria-label="关闭">关闭</button></div><div id="studyBody"></div></dialog>
 <script>
@@ -71,7 +71,13 @@ let searchTimer,searchComposing=false;
 function filter(shouldScroll=true){
 if(!$('#refreshFiltered').hidden){$('#refreshFiltered').hidden=true;$('#memorymsg').textContent=''}
 clearTimeout(searchTimer);searchTimer=null;
-items=data[course].cards.filter(a=>(!favoritesOnly||favorites.has(idOf(a)))&&(!wrongOnly||wrongCards.has(idOf(a)))&&(!chap.value||a.c===chap.value)&&(!lev.value||levels[a.l]===lev.value)&&[a.t,a.s,...a.scene,...a.p].join('').replace(/【【|】】/g,'').includes(q.value.trim()))
+const search=q.value.trim();
+items=data[course].cards.filter(a=>{
+ if((favoritesOnly&&!favorites.has(idOf(a)))||(wrongOnly&&!wrongCards.has(idOf(a)))||(chap.value&&a.c!==chap.value)||(lev.value&&levels[a.l]!==lev.value))return false;
+ if(!search)return true;
+ const quiz=numberedQuiz[course+'-'+(a.scene[3]+1)],question=quiz?[quiz[0],...quiz[1],quiz[3]]:[];
+ return [a.t,a.s,...a.scene,...a.p,...question].join('').replace(/【【|】】/g,'').includes(search)
+})
 if(card&&random)for(let i=items.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[items[i],items[j]]=[items[j],items[i]]}
 pos=0;open=false;draw();if(shouldScroll)scrollTo(0,0)}
 let comic=readPreferences().comic!==false
