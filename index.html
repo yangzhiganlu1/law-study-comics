@@ -571,12 +571,13 @@ function backupSummary(record){
 }
 function practiceDraftFrom(record,c){let draft=record.practiceDrafts?.[c];return validPracticeDraft(String(c),draft)?draft:null}
 
+function showImportStatus(message){let target=$('#memorymsg');target.textContent=message;target.scrollIntoView({block:'center',inline:'nearest'})}
 document.querySelector('#importFile').onchange=async e=>{
  let file=e.target.files[0];if(!file)return;
  try{
   if(file.size>1024*1024)throw Error('文件过大');
-  let obj=JSON.parse(await file.text()),d=obj.data;
-  if(obj.format!=='law-study-backup'||obj.version!==1||!d||typeof d!=='object'||Array.isArray(d))throw Error('文件格式不正确');
+  let obj;try{obj=JSON.parse(await file.text())}catch{throw Error('备份文件不是有效的 JSON')}let d=obj?.data;
+  if(!obj||typeof obj!=='object'||Array.isArray(obj)||obj.format!=='law-study-backup'||obj.version!==1||!d||typeof d!=='object'||Array.isArray(d))throw Error('文件格式不正确');
   const valid=id=>typeof id==='string'&&/^[01]-\d+$/.test(id)&&!!numberedQuiz[id];
   if(!Array.isArray(d.favorites)||!Array.isArray(d.wrongCards)||!d.favorites.every(valid)||!d.wrongCards.every(valid))throw Error('收藏或错题编号不正确');
   const validPosition=v=>v&&[0,1].includes(v.course)&&Number.isInteger(v.number)&&!!data[v.course].cards[v.number-1]&&typeof v.card==='boolean';
@@ -593,8 +594,8 @@ document.querySelector('#importFile').onchange=async e=>{
   if(localStorage.getItem(key)!==reviewedBaseline)throw Error('其他标签页的学习记录已变化，请重新选择备份并核对后再导入');
   if(merging){syncStored();candidate=mergeLearningRecords(saved,candidate)}
   if(!storage.write(candidate))throw Error('浏览器不允许保存记录');
-  saved=candidate;favorites=new Set(saved.favorites);wrongCards=new Set(saved.wrongCards);showResume();filter();$('#memorymsg').textContent=merging?'学习记录已合并':'学习记录已导入';
- }catch(err){$('#memorymsg').textContent='导入失败：'+err.message}
+  saved=candidate;favorites=new Set(saved.favorites);wrongCards=new Set(saved.wrongCards);showResume();filter();showImportStatus(merging?'学习记录已合并':'学习记录已导入');
+ }catch(err){showImportStatus('导入失败：'+err.message)}
  finally{e.target.value=''}
 };
 addEventListener('storage',e=>{
