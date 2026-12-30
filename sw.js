@@ -1,11 +1,16 @@
-﻿const CACHE='law-study-offline-v6';
+﻿const CACHE='law-study-offline-v7';
 const root=new URL('./',self.registration.scope).href;
 const cachedClients=new Set();
 function markCached(response,id){if(id){if(cachedClients.size>=128)cachedClients.delete(cachedClients.values().next().value);cachedClients.add(id)}const h=new Headers(response.headers);h.append('Server-Timing','law-cached');return new Response(response.body,{status:response.status,statusText:response.statusText,headers:h})}
 self.addEventListener('message',event=>{if(event.data==='law-cache-status-v1'&&event.ports[0])event.ports[0].postMessage({cached:!!event.source&&cachedClients.has(event.source.id)})});
 async function isStudyPage(response){
  if(!response.ok||!(response.headers.get('content-type')||'').toLowerCase().includes('text/html'))return false;
- try{return (await response.clone().text()).includes('<meta name="law-study-app" content="v1">')}catch{return false}
+ try{
+  const html=await response.clone().text();
+  return html.includes('<meta name="law-study-app" content="v1">')
+   &&html.includes('const data=')&&html.includes('const numberedQuiz=')
+   &&/<\/script>\s*<\/html>\s*$/i.test(html);
+ }catch{return false}
 }
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const response=await fetch(root,{cache:'reload'});
