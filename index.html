@@ -516,7 +516,7 @@ function showPracticeResult(answers){
  let reviewItems=answers.filter(x=>!x.correct||hasChanged(x)||explanationChanged(x,numberedQuiz[x.id]));
  let review=reviewItems.map(x=>{
   let no=Number(x.id.split('-')[1]),q=numberedQuiz[x.id],a=data[course].cards[no-1],isChanged=hasChanged(x),prompt=isChanged?'<p>作答时题目：'+esc(x.promptAtAnswer)+'</p><p>当前题目：'+esc(q[0])+'</p>':'<p>'+esc(q[0])+'</p>',note=isChanged?'<p class="hint">题目、选项或答案已更新，本题未计入成绩；请按当前题库重做。</p>':explanationChanged(x,q)?'<p class="hint">本题解析已更新，以下展示最新解析；成绩不受影响。</p>':'';
-  return '<article class="practice-review-item"><h3>卡片 '+no+' 号 · '+esc(a.t)+'</h3>'+note+prompt+'<p class="'+(isChanged?'':x.correct?'correct':'incorrect')+'">作答时选择：'+String.fromCharCode(65+x.selected)+'．'+esc(x.choiceAtAnswer??q[1][x.selected])+'</p><p class="correct">当前正确答案：'+String.fromCharCode(65+q[2])+'．'+esc(q[1][q[2]])+'</p><p>解析：'+esc(q[3])+'</p>'+questionReferences(x.id)+'<details><summary>查看知识点正文</summary><div class="review-notes">'+a.p.map(text=>'<p>'+formatNotes(text)+'</p>').join('')+'</div></details>'+(wrongCards.has(x.id)?'<button type="button" data-review-remove="'+x.id+'">移出错题</button>':'')+'<button type="button" data-review-jump="'+no+'">前往知识点 '+no+' 号</button></article>';
+  return '<article class="practice-review-item"><h3>卡片 '+no+' 号 · '+esc(a.t)+'</h3>'+note+prompt+'<p class="'+(isChanged?'':x.correct?'correct':'incorrect')+'">作答时选择：'+String.fromCharCode(65+x.selected)+'．'+esc(x.choiceAtAnswer??q[1][x.selected])+'</p><p class="correct">当前正确答案：'+String.fromCharCode(65+q[2])+'．'+esc(q[1][q[2]])+'</p><p>解析：'+esc(q[3])+'</p>'+questionReferences(x.id)+'<details><summary>查看知识点正文</summary><div class="review-notes">'+a.p.map(text=>'<p>'+formatNotes(text)+'</p>').join('')+'</div></details>'+'<button type="button" data-review-remove="'+x.id+'"'+(wrongCards.has(x.id)?'':' hidden')+'>移出错题</button>'+'<button type="button" data-review-jump="'+no+'">前往知识点 '+no+' 号</button></article>';
  }).join('');
  let score=graded.length?'答对 <strong>'+right+'</strong> / '+graded.length+' 题，正确率 '+Math.round(right/graded.length*100)+'%。':'本次题目均已更新，请重做后查看成绩。';
  let warning=changed.length?'<p class="hint">'+changed.length+' 题已更新，未计入成绩。</p>':'';
@@ -646,6 +646,7 @@ addEventListener('storage',e=>{
  if(pane.open&&$('#practiceScope'))$('#practiceScope').dispatchEvent(new Event('change'));
  document.querySelectorAll('[data-favorite]').forEach(b=>{let id=course+'-'+b.dataset.favorite,isFavorite=favorites.has(id);b.textContent=isFavorite?'★ 已收藏':'☆ 收藏';b.setAttribute('aria-pressed',isFavorite)});
  document.querySelectorAll('.quiz[data-quiz-number]').forEach(box=>{let status=box.querySelector('.wrong-status');if(status)status.innerHTML=wrongSummary(course+'-'+box.dataset.quizNumber)});
+ body.querySelectorAll('[data-review-remove]').forEach(b=>{b.hidden=!wrongCards.has(b.dataset.reviewRemove);b.disabled=false;b.textContent='移出错题'});
  let current=favoritesOnly?scoped(favorites):wrongOnly?scoped(wrongCards):null;
  if(previous&&current&&(previous.size!==current.size||[...previous].some(id=>!current.has(id)))){
   $('#memorymsg').textContent='另一标签页更新了收藏或错题，点击刷新查看。';$('#refreshFiltered').hidden=false;
