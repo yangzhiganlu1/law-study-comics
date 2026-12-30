@@ -48,7 +48,7 @@ function savePreference(name,value){let v=readPreferences();v[name]=value;try{lo
 let saved=storage.read(),favorites=new Set(saved.favorites||[]),wrongCards=new Set(saved.wrongCards||[])
 document.querySelector('#exportRecovery').onclick=()=>{let blob=new Blob([recoveryRaw||''],{type:'text/plain;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='law-study-original-record.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};if(recoveryRaw!==null)document.querySelector('#recoveryNotice').hidden=false;
 function flagCorrupt(raw){recoveryRaw=raw;recoveryPending=true;recoveryBackupDone=false;storageBaseline=raw;document.querySelector('#recoveryNotice').hidden=false}
-function syncStored(){if(storageDirty||recoveryPending)return false;let raw;try{raw=localStorage.getItem(key);if(raw===null){storageBaseline=null;return false}let latest;try{latest=JSON.parse(raw)}catch{flagCorrupt(raw);return false}let result=cleanRecord(latest);if(result.damaged){flagCorrupt(raw);return false}storageBaseline=raw;saved=result.value;favorites=new Set(saved.favorites||[]);wrongCards=new Set(saved.wrongCards||[]);return true}catch{return false}}
+function syncStored(){if(storageDirty||recoveryPending)return false;let raw;try{raw=localStorage.getItem(key);if(raw===null){storageBaseline=null;saved={};favorites=new Set();wrongCards=new Set();return true}let latest;try{latest=JSON.parse(raw)}catch{flagCorrupt(raw);return false}let result=cleanRecord(latest);if(result.damaged){flagCorrupt(raw);return false}storageBaseline=raw;saved=result.value;favorites=new Set(saved.favorites||[]);wrongCards=new Set(saved.wrongCards||[]);return true}catch{return false}}
 const idOf=a=>course+'-'+(a.scene[3]+1)
 function updateCardLink(a){
  if(!/^#card=[01]-[1-9]\d*$/.test(location.hash))return;
@@ -625,7 +625,7 @@ document.querySelector('#importFile').onchange=async e=>{
  finally{e.target.value=''}
 };
 addEventListener('storage',e=>{
- if(e.key!==key)return;if(storageDirty){if(e.newValue!==storageBaseline)storageWarning(true);return}let scoped=set=>new Set([...set].filter(id=>id.startsWith(course+'-'))),previous=favoritesOnly?scoped(favorites):wrongOnly?scoped(wrongCards):null;if(!syncStored())return;
+ if(e.storageArea!==localStorage||(e.key!==key&&e.key!==null))return;if(storageDirty){if(e.newValue!==storageBaseline)storageWarning(true);return}let scoped=set=>new Set([...set].filter(id=>id.startsWith(course+'-'))),previous=favoritesOnly?scoped(favorites):wrongOnly?scoped(wrongCards):null;if(!syncStored())return;
  showResume();updateStudyCounts();
  if(pane.open&&$('#practiceScope'))$('#practiceScope').dispatchEvent(new Event('change'));
  document.querySelectorAll('[data-favorite]').forEach(b=>{let id=course+'-'+b.dataset.favorite,isFavorite=favorites.has(id);b.textContent=isFavorite?'★ 已收藏':'☆ 收藏';b.setAttribute('aria-pressed',isFavorite)});
