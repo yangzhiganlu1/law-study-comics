@@ -592,8 +592,11 @@ function mergeLearningRecords(local,incoming){
 function backupSummary(record){
  return [0,1].map(c=>{
   const count=key=>(Array.isArray(record[key])?record[key]:[]).filter(id=>typeof id==='string'&&id.startsWith(c+'-')).length;
-  const hasDraft=!!practiceDraftFrom(record,c);
-  return (c?'物权法':'劳动与社会保障法')+'：收藏 '+count('favorites')+'，错题 '+count('wrongCards')+'，未完成刷题'+(hasDraft?'有':'无');
+  const draft=practiceDraftFrom(record,c),position=record.lastByCourse?.[c]||(record.last?.course===c?record.last:null),result=record.practiceResults?.[c];
+  const reading=validRecordPosition(position)&&position.course===c?position.number+'号（'+(position.card?'翻卡':'阅读')+'）':'无';
+  const progress=draft?'第 '+(draft.at+1)+' / '+draft.ids.length+' 题':'无';
+  const recent=validPracticeResult(String(c),result)?result.answers.length+'题':'无';
+  return (c?'物权法':'劳动与社会保障法')+'：收藏 '+count('favorites')+'，错题 '+count('wrongCards')+'，阅读 '+reading+'，未完成刷题 '+progress+'，最近结果 '+recent;
  }).join('\n');
 }
 function practiceDraftFrom(record,c){let draft=record.practiceDrafts?.[c];return validPracticeDraft(String(c),draft)?draft:null}
