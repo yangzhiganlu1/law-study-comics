@@ -730,7 +730,7 @@ document.addEventListener('focusin',e=>{
  requestAnimationFrame(()=>adjust(2))
 });
 const quickJumpPanel=$('#quickJumpPanel'),quickJumpInput=$('#quickJumpNumber'),quickJumpToggle=$('#quickJumpToggle');
-function refreshQuickJump(){quickJumpInput.max=String(data[course].cards.length);$('#quickJumpInfo').textContent=(course?'物权法':'劳动法')+' · 卡片号 1–'+data[course].cards.length;$('#quickJumpError').textContent=''}
+function refreshQuickJump(){clearTimeout(quickJumpFeedbackTimer);$('#quickJumpFeedback').hidden=true;quickJumpInput.max=String(data[course].cards.length);$('#quickJumpInfo').textContent=(course?'物权法':'劳动法')+' · 卡片号 1–'+data[course].cards.length;$('#quickJumpError').textContent=''}
 function closeQuickJump(){quickJumpPanel.hidden=true;quickJumpToggle.setAttribute('aria-expanded','false')}
 quickJumpToggle.onclick=()=>{if(!quickJumpPanel.hidden){closeQuickJump();return}if($('#filters').classList.contains('expanded'))$('#filterToggle').click();$('#quickJumpFeedback').hidden=true;refreshQuickJump();quickJumpPanel.hidden=false;quickJumpToggle.setAttribute('aria-expanded','true');quickJumpInput.focus()};
 $('#quickJumpClose').onclick=()=>{closeQuickJump();quickJumpToggle.focus()};
@@ -740,7 +740,7 @@ $('#mobileCourse').onchange=e=>{init(Number(e.target.value));updateCardLink(item
 document.addEventListener('pointerdown',e=>{if(!quickJumpPanel.hidden&&!quickJumpPanel.contains(e.target)&&e.target!==quickJumpToggle)closeQuickJump()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!quickJumpPanel.hidden){closeQuickJump();quickJumpToggle.focus()}});
 const toolbar=document.querySelector('header .bar'),filterPanel=document.querySelector('#filters');
-function placeFilters(){if(innerWidth>=1100)toolbar.insertBefore(filterPanel,document.querySelector('#quizToggle'));else document.querySelector('header').appendChild(filterPanel)}
+function placeFilters(){if(innerWidth>=1100){closeQuickJump();clearTimeout(quickJumpFeedbackTimer);$('#quickJumpFeedback').hidden=true;toolbar.insertBefore(filterPanel,document.querySelector('#quizToggle'))}else document.querySelector('header').appendChild(filterPanel)}
 placeFilters();addEventListener('resize',placeFilters);
 init(0);showResume();openCardLink()
 </script></html>
