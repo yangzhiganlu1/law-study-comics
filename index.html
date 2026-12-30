@@ -9,8 +9,19 @@
 @media(max-width:500px){footer{gap:4px;padding-left:6px;padding-right:6px}footer button{padding:7px 3px;font-size:14px;white-space:nowrap}}
 @media(max-width:1099px){header{display:block}header .bar{display:flex}header #filters{width:100%}}
 #storageWarning{position:fixed;z-index:20;top:64px;left:50%;transform:translateX(-50%);width:min(620px,calc(100% - 20px));box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;background:#fff6dc;border:1px solid #a86710;border-radius:12px;box-shadow:0 4px 18px #0003;color:#603d0a;font-size:14px}#storageWarning[hidden]{display:none}#storageWarning span{flex:1 1 220px}#storageWarning button{min-height:38px;padding:6px 10px}
-#cacheNotice{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 12px;margin:10px 0;background:#fff6dc;border:1px solid #d6a54b;border-radius:10px;color:#694610;font-size:14px}#cacheNotice[hidden]{display:none}#cacheNotice span{flex:1 1 220px}#cacheNotice button{padding:5px 9px;min-height:36px}#recoveryNotice{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 12px;margin:10px 0;background:#fff1e8;border:1px solid #d98b64;border-radius:10px;color:#68351e;font-size:14px}#recoveryNotice[hidden]{display:none}#recoveryNotice span{flex:1 1 220px}#recoveryNotice button{padding:5px 9px;min-height:36px}#studyBody h2:focus-visible,#practiceFeedback:focus-visible{outline:2px solid #176a60;outline-offset:4px;border-radius:4px}.question-options{border:0;margin:10px 0 0;padding:0;min-width:0}.question-options legend{padding:0;margin:0 0 4px;max-width:100%;overflow-wrap:anywhere}.quiz .key-hint{display:block;font-size:13px;color:#536960}.share-card{float:right;min-height:36px;font-size:14px;padding:6px 9px;margin-right:5px;color:#185e52}.card .share-card{width:auto}.card-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}.card-ident{display:flex;align-items:center;flex-wrap:wrap;min-width:0}.card-actions{display:flex;align-items:center;gap:5px;margin-left:auto}.card-actions .favorite,.card-actions .share-card,.card .card-actions button{float:none;width:auto;min-height:44px;margin:0}.card-breadcrumb{display:block;margin-top:5px}.search-match{display:block;color:#526968;font-size:13px;margin-top:4px}@media(min-width:320px){header #quizToggle,header #filterToggle{min-width:44px}}@media(min-width:320px) and (max-width:500px){header{padding-left:10px;padding-right:10px}}.quiz label,.practice-question label{min-height:44px}</style>
-<main><header><div class="bar"><nav><button>劳动与社会保障法</button><button>物权法</button></nav><button id="quizToggle">题开</button><button id="comic">漫画开</button><button id="mode">进入翻卡</button><button id="filterToggle" aria-expanded="false">筛选</button></div></header>
+#cacheNotice{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 12px;margin:10px 0;background:#fff6dc;border:1px solid #d6a54b;border-radius:10px;color:#694610;font-size:14px}#cacheNotice[hidden]{display:none}#cacheNotice span{flex:1 1 220px}#cacheNotice button{padding:5px 9px;min-height:36px}#recoveryNotice{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 12px;margin:10px 0;background:#fff1e8;border:1px solid #d98b64;border-radius:10px;color:#68351e;font-size:14px}#recoveryNotice[hidden]{display:none}#recoveryNotice span{flex:1 1 220px}#recoveryNotice button{padding:5px 9px;min-height:36px}#studyBody h2:focus-visible,#practiceFeedback:focus-visible{outline:2px solid #176a60;outline-offset:4px;border-radius:4px}.question-options{border:0;margin:10px 0 0;padding:0;min-width:0}.question-options legend{padding:0;margin:0 0 4px;max-width:100%;overflow-wrap:anywhere}.quiz .key-hint{display:block;font-size:13px;color:#536960}.share-card{float:right;min-height:36px;font-size:14px;padding:6px 9px;margin-right:5px;color:#185e52}.card .share-card{width:auto}.card-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}.card-ident{display:flex;align-items:center;flex-wrap:wrap;min-width:0}.card-actions{display:flex;align-items:center;gap:5px;margin-left:auto}.card-actions .favorite,.card-actions .share-card,.card .card-actions button{float:none;width:auto;min-height:44px;margin:0}.card-breadcrumb{display:block;margin-top:5px}.search-match{display:block;color:#526968;font-size:13px;margin-top:4px}@media(min-width:320px){header #quizToggle,header #filterToggle{min-width:44px}}@media(min-width:320px) and (max-width:500px){header{padding-left:10px;padding-right:10px}}.quiz label,.practice-question label{min-height:44px}
+#mobileCourse,#quickJumpToggle{display:none}
+#quickJumpPanel{position:absolute;right:6px;top:100%;z-index:8;width:min(300px,calc(100vw - 12px));padding:10px;background:#fff;border:1px solid #d9e2dd;border-radius:12px;box-shadow:0 5px 18px #17362d30}
+#quickJumpPanel[hidden]{display:none}
+#quickJumpPanel .quick-row{display:flex;align-items:center;gap:6px}
+#quickJumpPanel input{flex:1;min-width:0;font-size:16px}
+#quickJumpPanel button{flex:none}
+#quickJumpInfo,#quickJumpError{display:block;font-size:13px;line-height:1.4;color:#536960}
+#quickJumpError:not(:empty){color:#a33324;margin-top:6px}
+@media(max-width:1099px){#quickJumpToggle{display:block;min-width:44px}}
+@media(max-width:650px){header{padding-left:6px;padding-right:6px}header .bar{gap:2px}header nav{display:none}#mobileCourse{display:block;flex:1 1 68px;min-width:64px;max-width:110px;height:44px;padding:4px 2px;font-size:12px}header .bar>button{flex:0 0 auto;min-width:44px;height:44px;padding:4px 2px;font-size:12px}#mode{font-size:0!important}#mode:after{content:attr(data-compact);font-size:12px}}
+</style>
+<main><header><div class="bar"><nav><button>劳动与社会保障法</button><button>物权法</button></nav><select id="mobileCourse" aria-label="选择课程"><option value="0">劳动法</option><option value="1">物权法</option></select><button id="quizToggle">题开</button><button id="comic">漫画开</button><button id="mode" data-compact="翻卡">进入翻卡</button><button id="quickJumpToggle" type="button" aria-expanded="false" aria-controls="quickJumpPanel">跳号</button><button id="filterToggle" aria-expanded="false">筛选</button></div><form id="quickJumpPanel" hidden novalidate><label id="quickJumpInfo" for="quickJumpNumber"></label><div class="quick-row"><input id="quickJumpNumber" type="number" min="1" step="1" inputmode="numeric" placeholder="输入卡片号" aria-describedby="quickJumpError"><button type="submit" class="primary">跳转</button><button type="button" id="quickJumpClose" aria-label="关闭跳号">关闭</button></div><span id="quickJumpError" role="status" aria-live="polite"></span></form></header>
 <div id="recoveryNotice" role="alert" hidden><span>检测到学习记录部分损坏，已尽量读取可用内容。保存前会保留原始数据；也可导出原始记录或导入之前的备份。</span><button id="exportRecovery" type="button">导出原始记录</button></div>
 <div id="cacheNotice" role="status" hidden><span>当前显示缓存版本，内容可能不是最新。网络恢复后可刷新。</span><button id="cacheReload" type="button">刷新页面</button><button id="cacheClose" type="button" aria-label="关闭缓存提示">关闭</button></div>
 <details><summary>课程概览与标记说明</summary><p><b>识记</b><b class=l1>熟悉 · 领会</b><b class=l2>掌握 · 应用类</b></p>章节星级为依据讲义首页重点、难点整理的复习建议，★★★优先复习，★★较重要，★基础了解；并非老师标注或考试分值。漫画为辅助理解的简化示例，答题请结合下方讲义。黄色标注精选复习词，未统计真题频次。文字来自扫描讲义，疑难处可按页码核对；标有“整理校正”的内容依据现行法规修订。原文合讲的考点共用解析。<p id=about></p></details>
@@ -65,7 +76,7 @@ pos=target;open=false;draw();if(remember){persist(a);showResume()}{let el=docume
 const ratings=[{'第一章':2,'第三章':3,'第五章':3,'第六章':3,'第七章':3,'第八章':2,'第十章':2,'第十一章':3},{'第一章':1,'第二章':3,'第三章':3,'第四章':3,'第五章':3,'第六章':3,'第七章':3,'第八章':3}];
 function chapterLabel(i,c){return c+' '+'★'.repeat(ratings[i][c.slice(0,c.indexOf('章')+1)]||1)}
 function init(i){
-clearTimeout(saveTimer);readingScrollArmed=false;course=i;document.querySelectorAll('nav button').forEach((b,k)=>{b.classList.toggle('on',i===k);b.onclick=()=>{init(k);updateCardLink(items[0])}})
+clearTimeout(saveTimer);readingScrollArmed=false;course=i;$('#mobileCourse').value=String(i);refreshQuickJump();document.querySelectorAll('nav button').forEach((b,k)=>{b.classList.toggle('on',i===k);b.onclick=()=>{init(k);updateCardLink(items[0])}})
 $('#about').innerHTML=esc(data[i].about).replace(/(本课程的(?:重点|难点)有：[^\n]*)/g,'<mark>$1</mark>')
 chap.innerHTML='<option value="">全部章节</option>'+[...new Set(data[i].cards.map(a=>a.c))].map(c=>'<option value="'+esc(c)+'">'+esc(chapterLabel(i,c))+'</option>').join('')
 lev.value=q.value='';filter();showResume()}
@@ -384,7 +395,7 @@ function updateStudyCounts(){
 }
 function draw(){
 updateStudyCounts();let n=items.length
-$('#mode').textContent=card?'返回全文':'进入翻卡'
+$('#mode').textContent=card?'返回全文':'进入翻卡';$('#mode').dataset.compact=card?'全文':'翻卡'
 $('#flip').textContent=open?'合上':'翻开';$('#flip').setAttribute('aria-expanded',String(open))
 $('#order').hidden=!card;$('#order').textContent=random?'乱序':'顺序';$('#order').setAttribute('aria-label',random?'当前乱序，点击切换到顺序':'当前顺序，点击切换到乱序');$('#order').setAttribute('aria-pressed',String(random))
 $('footer').hidden=!card||!n
@@ -717,6 +728,15 @@ document.addEventListener('focusin',e=>{
  };
  requestAnimationFrame(()=>adjust(2))
 });
+const quickJumpPanel=$('#quickJumpPanel'),quickJumpInput=$('#quickJumpNumber'),quickJumpToggle=$('#quickJumpToggle');
+function refreshQuickJump(){quickJumpInput.max=String(data[course].cards.length);$('#quickJumpInfo').textContent=(course?'物权法':'劳动法')+' · 卡片号 1–'+data[course].cards.length;$('#quickJumpError').textContent=''}
+function closeQuickJump(){quickJumpPanel.hidden=true;quickJumpToggle.setAttribute('aria-expanded','false')}
+quickJumpToggle.onclick=()=>{if(!quickJumpPanel.hidden){closeQuickJump();return}refreshQuickJump();quickJumpPanel.hidden=false;quickJumpToggle.setAttribute('aria-expanded','true');quickJumpInput.focus()};
+$('#quickJumpClose').onclick=()=>{closeQuickJump();quickJumpToggle.focus()};
+quickJumpPanel.onsubmit=e=>{e.preventDefault();let number=Number(quickJumpInput.value);if(!Number.isInteger(number)||number<1||number>data[course].cards.length){$('#quickJumpError').textContent='请输入 1–'+data[course].cards.length+' 的卡片号';return}$('#jumpnum').value=String(number);quickJumpInput.blur();closeQuickJump();jumpTo(number)};
+$('#mobileCourse').onchange=e=>{init(Number(e.target.value));updateCardLink(items[0])};
+document.addEventListener('pointerdown',e=>{if(!quickJumpPanel.hidden&&!quickJumpPanel.contains(e.target)&&e.target!==quickJumpToggle)closeQuickJump()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!quickJumpPanel.hidden){closeQuickJump();quickJumpToggle.focus()}});
 const toolbar=document.querySelector('header .bar'),filterPanel=document.querySelector('#filters');
 function placeFilters(){if(innerWidth>=1100)toolbar.insertBefore(filterPanel,document.querySelector('#quizToggle'));else document.querySelector('header').appendChild(filterPanel)}
 placeFilters();addEventListener('resize',placeFilters);
